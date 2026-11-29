@@ -2142,6 +2142,26 @@ function openCircleScopePicker() {
     document.body.appendChild(o);
 }
 
+/* 🎯 (2026-11-29) «الحلقة» على طالبٍ ويومٍ بعينهما — من بنود «يحتاج تدخّلك»:
+   «تسميع 21.3 صفحة في يومٍ واحد (9/11)» كان يفتح الحلقة على اليوم وكل الطلاب،
+   فيُبحث يدويًّا ويُغيَّر اليوم يدويًّا. الحلقة المختارة لا تحجبه: إن كان من
+   حلقةٍ أخرى من حلقاته عُرضت كلّها. صفّه مفتوحٌ بأزراره. */
+function openStudentOnDay(o) {
+    o = o || {};
+    const cur = currentCircleScope();
+    if (cur != null && o.circleNo && Number(o.circleNo) !== cur) selectCircleScope(null);
+    openTab('studentsTab', document.querySelector('.tab-btn[data-tab="studentsTab"]'));
+    const se = document.getElementById('studentSearch');
+    // البحث جزءٌ من الاسم الكامل، والبند يحمل المختصر («جهاد رجب» لا يطابق
+    // «جهاد شادي رجب») ⇒ الاسم الكامل من صفّه على الجهاز
+    const stu = o.studentNo
+        ? (_studentsCache || []).find(x => Number(x.id) === Number(o.studentNo)) : null;
+    if (se) se.value = stu ? fullStudentName(stu) : (o.studentNo ? String(o.studentNo) : (o.name || ''));
+    _dayFilter = 'all';
+    _openStudentRow = o.studentNo ? Number(o.studentNo) : null;
+    showActDay(o.day || null);
+}
+
 function selectCircleScope(circleNo) {
     try {
         const k = 'circle_filter:' + getCurrentUser();
@@ -2437,6 +2457,11 @@ function previousActiveDay(students) {
 function showActDay(ymd) {
     _actDay = (!ymd || ymd === ymdLocal(new Date())) ? null : ymd;
     renderStudentCards();
+    // 📅 (11-29) يومٌ أقدم من نافذة السحب ⇒ نشاطه من السيرفر، وإلا «لا نشاط له» كاذب
+    const d = actDay();
+    pullRangeFromServer(d, d).then(changed => {
+        if (changed && actDay() === d && typeof refreshAll === 'function') refreshAll();
+    });
 }
 
 // المتصفّحات المكتبية لا تفتح المنتقي بلمس الحقل كلّه ⇒ showPicker حيث وُجد
@@ -3094,6 +3119,21 @@ function onReportRange(which) {
     }
     setReportRange(r.from, r.to);
     displayRecords();
+    pullReportRange();
+}
+// 📅 (11-29) فترة التقرير خارج نافذة السحب ⇒ من السيرفر ثم يُعاد الرسم.
+//    حتى 31 يومًا (الشهر) — الأطول ثقيلٌ على الشبكة الضعيفة
+function pullReportRange() {
+    const r = reportRange();
+    if (!r.from || !r.to) return;
+    const a = new Date(r.from), b = new Date(r.to);
+    if ((b - a) / 86400000 > 31) return;
+    pullRangeFromServer(r.from, r.to).then(changed => {
+        if (!changed) return;
+        const now = reportRange();
+        if (now.from !== r.from || now.to !== r.to) return;
+        loadStudentsAndActivities().then(() => displayRecords());
+    });
 }
 // الأسبوع يبدأ بالسبت
 function setReportPreset(kind) {
@@ -3107,6 +3147,7 @@ function setReportPreset(kind) {
     }
     setReportRange(from, today);
     displayRecords();
+    pullReportRange();
 }
 // يومٌ واحد إن كانت الفترة يومًا (للنصّ المعتاد)، وإلا null
 function reportSingleDay() {
@@ -6511,92 +6552,9 @@ async function _pullRecordsFromServer(opts) {
             if (dropped) console.log(`🧹 حُذف ${dropped} طالبًا لم يعودوا في حلقاتك`);
         }
 
-        // --- حفظ السجلات ---
-        let translatedByIdNo = 0;
-
-        // 🔁 المراجعة الثانية: على السيرفر النوع 2 مرّتين في اليوم، وعلى الجهاز
-        //    الثانية 22 (الفهرس الفريد). الحقل kind إن أرسله السيرفر هو الحَكَم؛
-        //    وإلا فالأصغر رقمًا (tagno) هي الأولى. بدونه كان السحب كلّه يسقط
-        //    على الفهرس الفريد متى سجّل أحدٌ مراجعتين من تطبيق أندرويد.
-        const secondReviewTags = {};
-        const remoteKeys = {};   // «طالب|تاريخ|نوع» لكل ما أعاده السيرفر — لحذف ما زال منه
-        (function markSecondReviews() {
-            const byDay = {};
-            for (const r of remoteRecords) {
-                if (Number(r.type) !== 2) continue;
-                const tag = Number(r.tagno || r.tagNo || 0);
-                const kind = String(r.kind || r.activity_type_kind || '').trim();
-                if (kind === '2') { secondReviewTags[tag] = true; continue; }
-                if (kind === '1') continue;
-                const k = `${r.student_no || r.studentno || r.student}|${r.date}`;
-                (byDay[k] = byDay[k] || []).push(tag);
-            }
-            Object.keys(byDay).forEach(k => {
-                const tags = byDay[k].sort((a, b) => a - b);
-                for (let i = 1; i < tags.length; i++) secondReviewTags[tags[i]] = true;
-            });
-        })();
-
-        for (const remote of remoteRecords) {
-            // معرّف الطالب في النشاط يجب أن يكون student_no ليلتقي مع مخزن الطلبة.
-            // إن أرسل السيرفر رقم هوية بدلاً منه نترجمه عبر خريطة الطلاب المسحوبين.
-            const firstDefined = (...vals) => {
-                for (let i = 0; i < vals.length; i++) {
-                    if (vals[i] !== null && vals[i] !== undefined) return vals[i];
-                }
-                return '';
-            };
-            const rawStudent = String(
-                firstDefined(remote.student_no, remote.studentno, remote.student)
-            ).replace(/[\\"]/g, '').trim();
-
-            let student = Number(rawStudent);
-            if (idNoToStudentNo[rawStudent] !== undefined) {
-                student = idNoToStudentNo[rawStudent];
-                translatedByIdNo++;
-            }
-
-            const recordToSave = {
-                student:     student,
-                date:        String(remote.date).replace(/[\\"]/g, '').trim(),
-                type:        (Number(remote.type) === 2
-                              && secondReviewTags[Number(remote.tagno || remote.tagNo || 0)])
-                                 ? SECOND_REVIEW_TYPE : Number(remote.type),
-                teacher:     String(remote.teacher).replace(/[\\"]/g, '').trim(),
-                teacherName: (remote.teachername || remote.teacherName || "").replace(/[\\"]/g, '').trim(),
-                fromRange:   Number(remote.fromrange || 0),
-                toRange:     Number(remote.torange || 0),
-                // السيرفر قد يُرجع null لهذه الحقول — نُخزّنها فراغاً حتى لا تُطبع "null"
-                partFrom:    firstDefined(remote.partfrom),
-                partTo:      firstDefined(remote.partto),
-                amount:      Number(remote.amount || 0),
-                rating:      firstDefined(remote.rating),
-                errors:      Number(remote.errors || 0),
-                mark:        firstDefined(remote.mark),
-                notes:       remote.notes || "",
-                tagNo:       Number(remote.tagno || remote.tagNo || 0),
-                sortOrder:   Number(remote.sortorder || 999),
-                synced:      true
-            };
-            remoteKeys[recordToSave.student + '|' + recordToSave.date + '|' + recordToSave.type] = true;
-
-            const local = await new Promise(r => {
-                const req = indexRec.get([recordToSave.student, recordToSave.date, recordToSave.type]);
-                req.onsuccess = e => r(e.target.result);
-                req.onerror   = () => r(undefined);
-            });
-
-            // ⚠️ تعديلٌ محلّيّ لم يُرفع بعد هو الأحدث — لا يمحوه السحب
-            //    (صار السحب يقع وحده عند الفتح، قبل أن يرفع المستخدم)
-            if (local && !local.synced) continue;
-            if (local) {
-                recordToSave.id = local.id;
-                // 🔑 (2026-11-17) لا يُمحى مفتاح السيرفر إن لم يُرسله السحب — بلا tagNo
-                //    يصير تعديل التاريخ إضافةً جديدة ويُرفض الحذف
-                if (!recordToSave.tagNo && local.tagNo) recordToSave.tagNo = Number(local.tagNo);
-            }
-            storeRec.put(recordToSave);
-        }
+        // --- حفظ السجلات --- (storeRemoteRecords، مشتركٌ مع سحب اليوم المختار)
+        const { remoteKeys, translatedByIdNo } =
+            await storeRemoteRecords(storeRec, remoteRecords, idNoToStudentNo);
 
         // 🧹 (2026-11-17) ما حُذف أو نُقل على السيرفر يُحذف من الجهاز: سجلٌّ مرفوع في
         //    نافذة السحب (آخر 6 أيام) لم يعد في جوابه. لا يُطبَّق إن كان الجواب مقطوعًا
@@ -6651,6 +6609,159 @@ async function _pullRecordsFromServer(opts) {
     }
 }
 
+
+/* 🧩 (2026-11-29) سجلّات السيرفر إلى مخزن records — مصدرٌ واحد للسحب العامّ
+   (circleActivity: آخر 7 أيام) ولسحب اليوم المختار (getCircleActivity).
+   المفاتيح بحروفٍ صغيرة من ORDS؛ والآيتان fromrange/torange في الأولى و
+   fromayano/toayano في الثانية. يُرجع { remoteKeys, translatedByIdNo }. */
+async function storeRemoteRecords(storeRec, remoteRecords, idNoToStudentNo) {
+    const indexRec = storeRec.index("student_date_type");
+    const remoteKeys = {};   // «طالب|تاريخ|نوع» لكل ما أعاده السيرفر — لحذف ما زال منه
+    let translatedByIdNo = 0;
+    idNoToStudentNo = idNoToStudentNo || {};
+
+    // 🔁 المراجعة الثانية: على السيرفر النوع 2 مرّتين في اليوم، وعلى الجهاز
+    //    الثانية 22 (الفهرس الفريد). الحقل kind إن أرسله السيرفر هو الحَكَم؛
+    //    وإلا فالأصغر رقمًا (tagno) هي الأولى. بدونه كان السحب كلّه يسقط
+    //    على الفهرس الفريد متى سجّل أحدٌ مراجعتين من تطبيق أندرويد.
+    const secondReviewTags = {};
+    const byDay = {};
+    for (const r of remoteRecords) {
+        if (Number(r.type) !== 2) continue;
+        const tag = Number(r.tagno || r.tagNo || 0);
+        const kind = String(r.kind || r.activity_type_kind || '').trim();
+        if (kind === '2') { secondReviewTags[tag] = true; continue; }
+        if (kind === '1') continue;
+        const k = `${r.student_no || r.studentno || r.student}|${r.date}`;
+        (byDay[k] = byDay[k] || []).push(tag);
+    }
+    Object.keys(byDay).forEach(k => {
+        const tags = byDay[k].sort((a, b) => a - b);
+        for (let i = 1; i < tags.length; i++) secondReviewTags[tags[i]] = true;
+    });
+
+    const firstDefined = (...vals) => {
+        for (let i = 0; i < vals.length; i++) {
+            if (vals[i] !== null && vals[i] !== undefined) return vals[i];
+        }
+        return '';
+    };
+
+    for (const remote of remoteRecords) {
+        // معرّف الطالب في النشاط يجب أن يكون student_no ليلتقي مع مخزن الطلبة.
+        // إن أرسل السيرفر رقم هوية بدلاً منه نترجمه عبر خريطة الطلاب المسحوبين.
+        const rawStudent = String(
+            firstDefined(remote.student_no, remote.studentno, remote.student)
+        ).replace(/[\\"]/g, '').trim();
+
+        let student = Number(rawStudent);
+        if (idNoToStudentNo[rawStudent] !== undefined) {
+            student = idNoToStudentNo[rawStudent];
+            translatedByIdNo++;
+        }
+
+        const recordToSave = {
+            student:     student,
+            date:        String(remote.date).replace(/[\\"]/g, '').trim(),
+            type:        (Number(remote.type) === 2
+                          && secondReviewTags[Number(remote.tagno || remote.tagNo || 0)])
+                             ? SECOND_REVIEW_TYPE : Number(remote.type),
+            teacher:     String(firstDefined(remote.teacher, remote.inserted_by)).replace(/[\\"]/g, '').trim(),
+            teacherName: (remote.teachername || remote.teacherName || "").replace(/[\\"]/g, '').trim(),
+            fromRange:   Number(remote.fromrange || remote.fromayano || 0),
+            toRange:     Number(remote.torange || remote.toayano || 0),
+            // السيرفر قد يُرجع null لهذه الحقول — نُخزّنها فراغاً حتى لا تُطبع "null"
+            partFrom:    firstDefined(remote.partfrom),
+            partTo:      firstDefined(remote.partto),
+            amount:      Number(remote.amount || 0),
+            rating:      firstDefined(remote.rating),
+            errors:      Number(remote.errors || 0),
+            mark:        firstDefined(remote.mark),
+            notes:       remote.notes || "",
+            tagNo:       Number(remote.tagno || remote.tagNo || 0),
+            sortOrder:   Number(remote.sortorder || 999),
+            synced:      true
+        };
+        remoteKeys[recordToSave.student + '|' + recordToSave.date + '|' + recordToSave.type] = true;
+
+        const local = await new Promise(r => {
+            const req = indexRec.get([recordToSave.student, recordToSave.date, recordToSave.type]);
+            req.onsuccess = e => r(e.target.result);
+            req.onerror   = () => r(undefined);
+        });
+
+        // ⚠️ تعديلٌ محلّيّ لم يُرفع بعد هو الأحدث — لا يمحوه السحب
+        //    (صار السحب يقع وحده عند الفتح، قبل أن يرفع المستخدم)
+        if (local && !local.synced) continue;
+        if (local) {
+            recordToSave.id = local.id;
+            // 🔑 (2026-11-17) لا يُمحى مفتاح السيرفر إن لم يُرسله السحب — بلا tagNo
+            //    يصير تعديل التاريخ إضافةً جديدة ويُرفض الحذف
+            if (!recordToSave.tagNo && local.tagNo) recordToSave.tagNo = Number(local.tagNo);
+        }
+        storeRec.put(recordToSave);
+    }
+    return { remoteKeys, translatedByIdNo };
+}
+
+/* 📅 (2026-11-29) يومٌ أو فترةٌ خارج نافذة السحب العامّ (آخر 6 أيام) ⇒ تُسحب من
+   السيرفر حين تُفتح. كان «الحلقة» على 9/11 يقول «لا نشاط له» لطالبٍ رُصد له
+   تسميع ذلك اليوم (بلاغ 11-29)، فمن صدّقه رصد اليوم ثانيةً. مرّةً لكل فترة في
+   الجلسة ما نجحت؛ وما لم يُرفع على الجهاز لا يُمسّ. يُرجع true إن تغيّر شيء. */
+const _rangePulled = {};
+let _rangeInFlight = null;
+async function pullRangeFromServer(from, to) {
+    const user = getCurrentUser();
+    if (!user || !from || !to || !navigator.onLine || !db) return false;
+    const recent = ymdLocal(new Date(Date.now() - 6 * 86400000));
+    if (to >= recent && from >= recent) return false;      // في نافذة السحب العامّ
+    const key = user + '|' + from + '|' + to;
+    if (_rangePulled[key]) return false;
+    if (_rangeInFlight) { try { await _rangeInFlight; } catch (_) {} }
+    if (_rangePulled[key]) return false;
+
+    _rangeInFlight = (async () => {
+        // الطرف الأعلى يومٌ بعده: ACTIVITY_DATE قد يحمل وقتًا و BETWEEN لا يشمله
+        const p = to.split('-').map(Number);
+        const toPlus = ymdLocal(new Date(p[0], p[1] - 1, p[2] + 1));
+        const data = await QMC.pullCircleActivityRange(user, from, toPlus);
+        const items = ((data && data.items) || []).filter(r => {
+            const d = String(r.date || '').trim();
+            return d >= from && d <= to;
+        });
+        const tx = db.transaction(["records", "students"], "readwrite");
+        const storeRec = tx.objectStore("records");
+        const { remoteKeys } = await storeRemoteRecords(storeRec, items, {});
+
+        // 🧹 ما حُذف على السيرفر في الفترة نفسها يُحذف من الجهاز — للطلاب
+        //    المخزَّنين وحدهم (طلاب حلقاته)، والمرفوع وحده
+        const [localRec, localStu] = await Promise.all([
+            new Promise(r => { const q = storeRec.getAll(); q.onsuccess = e => r(e.target.result || []); q.onerror = () => r([]); }),
+            new Promise(r => { const q = tx.objectStore("students").getAll(); q.onsuccess = e => r(e.target.result || []); q.onerror = () => r([]); }),
+        ]);
+        const mine = {};
+        localStu.forEach(s => { mine[Number(s.id)] = true; });
+        for (const l of localRec) {
+            if (!l.synced || !l.date || l.date < from || l.date > to) continue;
+            if (!mine[Number(l.student)]) continue;
+            if (!remoteKeys[l.student + '|' + l.date + '|' + Number(l.type)]) storeRec.delete(l.id);
+        }
+        await new Promise((resolve, reject) => {
+            tx.oncomplete = resolve;
+            tx.onerror = () => reject(tx.error);
+        });
+        _rangePulled[key] = true;
+        return true;
+    })();
+    try {
+        return await _rangeInFlight;
+    } catch (err) {
+        console.warn("تعذّر جلب نشاط " + from + "…" + to + ":", err);
+        return false;
+    } finally {
+        _rangeInFlight = null;
+    }
+}
 
 // اسم آية مضغوط للتقرير: "القمر (10)"
 function compactAyahLabel(id) {

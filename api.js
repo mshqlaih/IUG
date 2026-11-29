@@ -239,6 +239,18 @@ window.QMC = (function () {
     return res.json(); // { items: [...] }
   }
 
+  // --- 📅 (2026-11-29) نشاط فترةٍ بعينها (getCircleActivity — نقطة أندرويد) ---
+  // circleActivity أعلاه آخر 7 أيام وحدها؛ فاليوم الأقدم كان يظهر «لا نشاط له»
+  // وهو مرصودٌ على السيرفر. بلا تقسيم صفحات (ITEMS_PER_PAGE 0)، والمفاتيح
+  // بحروفٍ صغيرة: student_no · fromayano · toayano · tagno · kind …
+  async function pullCircleActivityRange(username, from, to) {
+    const q = "getCircleActivity?username=" + encodeURIComponent(username || getUserName())
+            + "&dateFrom=" + encodeURIComponent(from) + "&dateTo=" + encodeURIComponent(to);
+    const res = await apiFetch(q, { timeoutMs: 40000 });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return res.json(); // { items: [...] }
+  }
+
   // --- سحب طلاب المستخدم (getStudentByUser/{idno}) ---
   // يُرجع student_no المستقل عن id_no — وهو ما يعتمده saveActivity.
   // (الخدمة القديمة students?puserName= كانت تُرجع رقم الهوية في الحقل id فقط.)
@@ -794,6 +806,7 @@ window.QMC = (function () {
     deleteActivity,
     buildSaveActivityBody,
     pullCircleActivity,
+    pullCircleActivityRange,
     pullStudents,
     getUserCircles,
     lookupCivilRecord,

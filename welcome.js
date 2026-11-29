@@ -1537,6 +1537,31 @@
   var TARGET = { ACTIVITY: ['studentsTab', 'افتح الحلقة'], MY_COURSES: ['myCoursesTab', 'دوراتي'], INBOX: ['inbox', 'صندوق الرسائل'],
                  // 🎯 جاهزون للترشيح ⇒ الطلبات (2026-11-14)
                  NOMINATE: ['requestsTab', 'طلبات الاختبار'] };
+  // 📅 (2026-11-29) يوم البند من نصّه — «… في يومٍ واحد (9/11)» في سببه أو
+  //    «لقاء 28/11» في سبب البطاقة. السنة: الحاليّة ما لم يكن اليوم بعد اليوم.
+  //    أقدم من 120 يومًا لا يُعتدّ به (نصٌّ آخر يشبهه).
+  function itemDay(it, c) {
+    var txt = [it ? s(it.reason) : '', c ? s(c.why) : ''];
+    for (var i = 0; i < txt.length; i++) {
+      var m = /\((\d{1,2})\/(\d{1,2})\)/.exec(txt[i]) || /لقاء\s+(\d{1,2})\/(\d{1,2})/.exec(txt[i]);
+      if (!m) continue;
+      var d = +m[1], mo = +m[2], now = new Date();
+      if (mo < 1 || mo > 12 || d < 1 || d > 31) continue;
+      var dt = new Date(now.getFullYear(), mo - 1, d);
+      if (dt > now) dt = new Date(now.getFullYear() - 1, mo - 1, d);
+      if ((now - dt) / 86400000 > 120) continue;
+      return typeof ymdLocal === 'function' ? ymdLocal(dt) : null;
+    }
+    return null;
+  }
+  function stuAttrs(it, c) {
+    var day = itemDay(it, c);
+    return ' data-sno="' + esc(String(it.student_no)) + '"' +
+      (it.circle_no != null ? ' data-cno="' + esc(String(it.circle_no)) + '"' : '') +
+      (day ? ' data-day="' + day + '"' : '') +
+      ' data-name="' + esc(s(it.name)) + '"';
+  }
+
   function inboxMsgOf(c) {
     if (!window.QMC_INBOX) return null;
     var ms = QMC_INBOX.all().filter(function (m) { return m.code === c.inboxCode; });
@@ -1621,8 +1646,17 @@
         (s(c.why) ? '<div class="wh-ic-w">' + esc(c.why) + '</div>' : '') + '</div>' +
         '<i class="fas ' + (foldable ? (open ? 'fa-chevron-up' : 'fa-chevron-down') : '') + ' wh-chev"></i></div>';
       if (open) {
+        // 🎯 (11-29) بند طالبٍ في بطاقة «الحلقة» ⇒ لمسُه يفتح الطالب على يومه
+        var toStu = tgt && tgt[0] === 'studentsTab' && typeof openStudentOnDay === 'function';
+        var stuItems = [];
         items.forEach(function (it) {
-          h += '<div class="wh-ic-row"><b>' + esc(it.name) + '</b>' +
+          var sno = toStu && it.student_no != null ? String(it.student_no) : '';
+          if (sno && stuItems.indexOf(sno) < 0) stuItems.push(sno);
+          h += '<div class="wh-ic-row' + (sno ? ' wh-ic-go-row' : '') + '"' +
+            (sno ? ' data-act="stu"' + stuAttrs(it, c) + ' role="button" tabindex="0"' +
+                   ' title="افتحه على يومه في «الحلقة»"' : '') + '>' +
+            (sno ? '<i class="fas fa-chevron-left" style="float:left;opacity:.45;margin-top:4px"></i>' : '') +
+            '<b>' + esc(it.name) + '</b>' +
             (s(it.sub) ? '<small>' + esc(it.sub) + '</small>' : '') +
             (s(it.reason) ? '<div>' + esc(it.reason) + '</div>' : '') + '</div>';
         });
@@ -1636,7 +1670,13 @@
         if (tgt || canSh) {
           h += '<div class="wh-ic-acts">';
           if (tgt) {
-            h += '<button type="button" class="wh-ic-go" data-act="go" data-target="' + tgt[0] + '"' +
+            // طالبٌ واحد في البطاقة ⇒ الزرّ يفتحه على يومه؛ وإلا الحلقة على يوم البطاقة
+            var one = toStu && stuItems.length === 1
+              ? items.filter(function (it) { return String(it.student_no) === stuItems[0]; })[0] : null;
+            var cday = tgt[0] === 'studentsTab' ? itemDay(null, c) : null;
+            h += '<button type="button" class="wh-ic-go" data-act="' + (one ? 'stu' : 'go') + '"' +
+              (one ? stuAttrs(one, c) : ' data-target="' + tgt[0] + '"' +
+                     (cday ? ' data-day="' + cday + '"' : '')) +
               (tgt[0] === 'inboxtgt' ? ' data-code="' + esc(code) + '"' : '') + '>' +
               '<i class="fas fa-arrow-up-right-from-square"></i> ' + esc(tgt[1]) + '</button>';
           }
@@ -1777,7 +1817,16 @@
         var msg = card ? inboxMsgOf(card) : null;
         if (msg) QMC_INBOX.openTarget(msg); else if (typeof openInbox === 'function') openInbox();
       }
-      else goTab(t);
+      else {
+        goTab(t);
+        if (t === 'studentsTab' && el.dataset.day && typeof showActDay === 'function') showActDay(el.dataset.day);
+      }
+    } else if (act === 'stu') {
+      // 🎯 (11-29) الطالب على يومه — البحث باسمه واليوم مختارٌ وصفّه مفتوح
+      if (typeof openStudentOnDay === 'function') {
+        openStudentOnDay({ studentNo: el.dataset.sno, circleNo: el.dataset.cno,
+                           day: el.dataset.day || null, name: el.dataset.name });
+      }
     } else if (act === '') {
       /* بطاقةٌ بلا قائمةٍ ولا وجهة */
     }
