@@ -198,19 +198,101 @@
   var _fansab = Q('﴿فَإِذَا فَرَغْتَ فَانصَبْ﴾', 'الشرح: 7');
   var _rattil = Q('﴿وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا﴾', 'المزمل: 4');
 
+  // ── (2026-11-29) توسعة Flutter 11-17 منقولةً: للفترات، ثم للأدوار، ثم العامّة ──
+  var _subh = Q('﴿وَالصُّبْحِ إِذَا تَنَفَّسَ﴾', 'التكوير: 18');
+  var _dhimma = Q('«مَن صلّى الصبح فهو في ذمّة الله»', 'رواه مسلم');
+  var _ihris = Q('«احرص على ما ينفعك، واستعن بالله ولا تعجز»', 'رواه مسلم');
+  var _yusr = Q('﴿فَإِنَّ مَعَ الْعُسْرِ يُسْرًا﴾', 'الشرح: 5');
+  var _sakina = Q('«ما اجتمع قومٌ في بيتٍ من بيوت الله يتلون كتاب الله ويتدارسونه بينهم، ' +
+    'إلّا نزلت عليهم السكينة، وغشيتهم الرحمة، وحفّتهم الملائكة، ' +
+    'وذكرهم الله فيمن عنده»', 'رواه مسلم');
+  var _ghadat = Q('﴿وَاصْبِرْ نَفْسَكَ مَعَ الَّذِينَ يَدْعُونَ رَبَّهُم بِالْغَدَاةِ وَالْعَشِيِّ يُرِيدُونَ وَجْهَهُ﴾', 'الكهف: 28');
+  var _taqabbal = Q('﴿رَبَّنَا تَقَبَّلْ مِنَّا إِنَّكَ أَنتَ السَّمِيعُ الْعَلِيمُ﴾', 'البقرة: 127');
+  var _tujaduh = Q('﴿وَمَا تُقَدِّمُوا لِأَنفُسِكُم مِّنْ خَيْرٍ تَجِدُوهُ عِندَ اللَّهِ﴾', 'المزمل: 20');
+  var _ashar = Q('﴿وَبِالْأَسْحَارِ هُمْ يَسْتَغْفِرُونَ﴾', 'الذاريات: 18');
+  var _qiyam = Q('«أفضلُ الصلاة بعد الفريضة صلاةُ الليل»', 'رواه مسلم');
+
+  var _rai = Q('«كلُّكم راعٍ، وكلُّكم مسؤولٌ عن رعيّته»', 'متّفق عليه');
+  var _shukr = Q('«لا يشكرُ اللهَ مَن لا يشكرُ الناس»', 'رواه أبو داود والترمذي وصحّحه');
+  var _awn = Q('«واللهُ في عون العبد ما كان العبدُ في عون أخيه»', 'رواه مسلم');
+  var _taawanu = Q('﴿وَتَعَاوَنُوا عَلَى الْبِرِّ وَالتَّقْوَىٰ﴾', 'المائدة: 2');
+  var _yassiru = Q('«يسّروا ولا تعسّروا، وبشّروا ولا تنفّروا»', 'متّفق عليه');
+  var _tatatta = Q('«والذي يقرأ القرآن ويتتعتع فيه، وهو عليه شاقٌّ، له أجران»', 'رواه مسلم');
+  var _tabassum = Q('«تبسُّمك في وجه أخيك لك صدقة»', 'رواه الترمذي وحسّنه');
+  var _irtaqi = Q('«يُقال لصاحب القرآن: اقرأ وارتقِ ورتّل كما كنت ترتّل في الدنيا، ' +
+    'فإنّ منزلتك عند آخر آيةٍ تقرؤها»', 'رواه أبو داود والترمذي وصحّحه');
+  var _haqqa = Q('﴿الَّذِينَ آتَيْنَاهُمُ الْكِتَابَ يَتْلُونَهُ حَقَّ تِلَاوَتِهِ﴾', 'البقرة: 121');
+  var _ballighu = Q('«بلّغوا عنّي ولو آية»', 'رواه البخاري');
+  var _ihsan = Q('«إنّ الله كتب الإحسان على كلّ شيء»', 'رواه مسلم');
+
+  var _yarfau = Q('«إنّ الله يرفع بهذا الكتاب أقوامًا ويضع به آخرين»', 'رواه مسلم');
+  var _utrujja = Q('«مثلُ المؤمن الذي يقرأ القرآن كمثل الأُترُجّة: ريحها طيّب وطعمها طيّب»', 'متّفق عليه');
+  var _taahadu = Q('«تعاهدوا هذا القرآن، فوالذي نفسُ محمدٍ بيده لهو أشدُّ تفلّتًا من الإبل في عُقُلها»', 'متّفق عليه');
+  var _niyyat = Q('«إنّما الأعمال بالنيّات»', 'متّفق عليه');
+  var _daa = Q('«مَن دعا إلى هدًى كان له من الأجر مثلُ أجور مَن تبعه، ' +
+    'لا ينقص ذلك من أجورهم شيئًا»', 'رواه مسلم');
+  var _thalath = Q('«إذا مات الإنسان انقطع عنه عمله إلّا من ثلاثة: إلّا من صدقةٍ جارية، ' +
+    'أو علمٍ يُنتفع به، أو ولدٍ صالحٍ يدعو له»', 'رواه مسلم');
+  var _humr = Q('«لأن يهديَ الله بك رجلًا واحدًا خيرٌ لك من حُمْر النَّعَم»', 'متّفق عليه');
+  var _saddidu = Q('«سدّدوا وقاربوا، وأبشروا»', 'رواه البخاري');
+  var _qulub = Q('«إنّ الله لا ينظر إلى صوركم وأموالكم، ولكن ينظر إلى قلوبكم وأعمالكم»', 'رواه مسلم');
+  var _kalima = Q('«والكلمةُ الطيّبة صدقة»', 'متّفق عليه');
+  var _rafiq = Q('«إنّ الله رفيقٌ يحبّ الرفق في الأمر كلّه»', 'متّفق عليه');
+  var _qawi = Q('«المؤمن القويّ خيرٌ وأحبّ إلى الله من المؤمن الضعيف، وفي كلٍّ خير»', 'رواه مسلم');
+  var _hafizun = Q('﴿إِنَّا نَحْنُ نَزَّلْنَا الذِّكْرَ وَإِنَّا لَهُ لَحَافِظُونَ﴾', 'الحجر: 9');
+  var _sudur = Q('﴿بَلْ هُوَ آيَاتٌ بَيِّنَاتٌ فِي صُدُورِ الَّذِينَ أُوتُوا الْعِلْمَ﴾', 'العنكبوت: 49');
+  var _shifa = Q('﴿وَنُنَزِّلُ مِنَ الْقُرْآنِ مَا هُوَ شِفَاءٌ وَرَحْمَةٌ لِّلْمُؤْمِنِينَ﴾', 'الإسراء: 82');
+  var _tatmainn = Q('﴿أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ﴾', 'الرعد: 28');
+  var _darajat = Q('﴿يَرْفَعِ اللَّهُ الَّذِينَ آمَنُوا مِنكُمْ وَالَّذِينَ أُوتُوا الْعِلْمَ دَرَجَاتٍ﴾', 'المجادلة: 11');
+  var _yastawi = Q('﴿قُلْ هَلْ يَسْتَوِي الَّذِينَ يَعْلَمُونَ وَالَّذِينَ لَا يَعْلَمُونَ﴾', 'الزمر: 9');
+  var _ahsanu = Q('﴿وَمَنْ أَحْسَنُ قَوْلًا مِّمَّن دَعَا إِلَى اللَّهِ وَعَمِلَ صَالِحًا﴾', 'فصلت: 33');
+  var _tijara = Q('﴿إِنَّ الَّذِينَ يَتْلُونَ كِتَابَ اللَّهِ وَأَقَامُوا الصَّلَاةَ وَأَنفَقُوا ' +
+    'مِمَّا رَزَقْنَاهُمْ سِرًّا وَعَلَانِيَةً يَرْجُونَ تِجَارَةً لَّن تَبُورَ﴾', 'فاطر: 29');
+  var _jabal = Q('﴿لَوْ أَنزَلْنَا هَٰذَا الْقُرْآنَ عَلَىٰ جَبَلٍ لَّرَأَيْتَهُ خَاشِعًا ' +
+    'مُّتَصَدِّعًا مِّنْ خَشْيَةِ اللَّهِ﴾', 'الحشر: 21');
+  var _muhsinin = Q('﴿إِنَّ اللَّهَ لَا يُضِيعُ أَجْرَ الْمُحْسِنِينَ﴾', 'التوبة: 120');
+  var _mawiza = Q('﴿قَدْ جَاءَتْكُم مَّوْعِظَةٌ مِّن رَّبِّكُمْ وَشِفَاءٌ لِّمَا فِي الصُّدُورِ﴾', 'يونس: 57');
+  var _udhkuruni = Q('﴿فَاذْكُرُونِي أَذْكُرْكُمْ﴾', 'البقرة: 152');
+  var _allamal = Q('﴿الرَّحْمَٰنُ ۝ عَلَّمَ الْقُرْآنَ﴾', 'الرحمن: 1–2');
+  var _anstitu = Q('﴿وَإِذَا قُرِئَ الْقُرْآنُ فَاسْتَمِعُوا لَهُ وَأَنصِتُوا لَعَلَّكُمْ تُرْحَمُونَ﴾', 'الأعراف: 204');
+
   var PERIOD_QUOTES = {
-    morning: [_bukur, _fajr, _zidni, _talab],
-    noon: [_adwamuha, _iamalu, _tawfiqi, _harf],
-    asr: [_khairukum, _yassarna, _sabbih, _shafia],
-    evening: [_nudiu, _jahadu, _yaddabbaru, _aqwam],
-    night: [_subata, _nuzul, _fansab]
+    morning: [_bukur, _fajr, _zidni, _talab, _subh, _dhimma, _ihris],
+    noon: [_adwamuha, _iamalu, _tawfiqi, _harf, _yusr],
+    asr: [_khairukum, _yassarna, _sabbih, _shafia, _sakina, _ghadat],
+    evening: [_nudiu, _jahadu, _yaddabbaru, _aqwam, _taqabbal, _tujaduh],
+    night: [_subata, _nuzul, _fansab, _ashar, _qiyam]
   };
+  // لا مختبِر في IUG — الأدوار الأربعة وحدها
   var ROLE_QUOTES = {
-    manager: [_dal, _ahl],
-    supervisor: [_dal, _iamalu],
-    teacher: [_khairukum, _muallim],
-    muqri: [_maher, _rattil]
+    manager: [_dal, _ahl, _rai, _shukr, _taawanu],
+    supervisor: [_dal, _iamalu, _rai, _awn, _yassiru],
+    teacher: [_khairukum, _muallim, _tatatta, _tabassum, _yassiru, _ballighu],
+    muqri: [_maher, _rattil, _irtaqi, _haqqa, _ihsan]
   };
+  var GENERAL_QUOTES = [
+    _yarfau, _hafizun, _utrujja, _sudur, _taahadu, _shifa, _niyyat, _tatmainn,
+    _daa, _darajat, _thalath, _yastawi, _humr, _ahsanu, _saddidu, _tijara,
+    _qulub, _jabal, _kalima, _muhsinin, _rafiq, _mawiza, _qawi, _udhkuruni,
+    _allamal, _anstitu
+  ];
+
+  // 💬 (2026-11-29) أقوالٌ في فضل القرآن — ⇔ wisdomQuotes في welcome_messages.dart نصًّا بنصّ
+  function S(t, s) { return { text: t, source: s || '', saying: true }; }
+  var WISDOM = [
+    S('لن يعطيك الله عطاءً أعظم من القرآن.'),
+    S('على قدر محبتك له يكون تأثرك بكلامه جل جلاله.', 'الإمام ابن القيم رحمه الله'),
+    S('لا يشقى من ركن إلى القرآن، ولا يضلّ من جعله موطنه.'),
+    S('ما الرحمةُ إلى أحدٍ بأسرعَ منها إلى مستمعِ القرآن.', 'الليث بن سعد رحمه الله'),
+    S('لا تجعل وردك رهين فراغك، بل اجعل له موعدًا ثابتًا في زحام يومك.'),
+    S('ما أعزّ الحياةَ مع القرآن… تالله، إنها لأصفى حياة، وأبهى ساعات وأزكى أيام ' +
+      'وأهنأ ليالٍ؛ فاللهم اجعلنا من أهل القرآن.'),
+    S('كلما منحت القرآن وقتًا من يومك، منحك أثرًا يبقى في قلبك.'),
+    S('لا تجعل القرآن محفوظًا في صدرك، غائبًا عن سلوكك.'),
+    S('قُل للمُجتهدِ في تثبيتِ آيةٍ: أبشِر! فإنَّ اللهَ يُعطي ويُجزِلُ.'),
+    S('ترنّم بالقرآن، وداوِ سقام قلبك بالترتيل؛ فإنّ الهموم في كنف القرآن ' +
+      'موعودةٌ بالرحيل.')
+  ];
 
   // ── التقويم ──
   var AR_DAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -320,8 +402,38 @@
     var lines = (dayOff && p !== 'night' && DAY_OFF_LINES[role]) || LINES[p][role];
     var line = lines[pickIndex(key, lines.length)];
     if (!withQuote) return { line: line, quote: null };
-    var pool = PERIOD_QUOTES[p].concat(ROLE_QUOTES[role]);
-    return { line: line, quote: pool[pickIndex(key + '|q', pool.length)] };
+    // 🔁 دورةٌ برقم اليوم (كـFlutter): لا تعود آيةٌ ولا قولٌ قبل أن تمرّ المجموعة
+    var pool = quotePool(p, role);
+    var pi = PERIODS.indexOf(p);
+    return { line: line, quote: pool[(dayNumber(now) + 7 * pi) % pool.length] };
+  }
+
+  var PERIODS = ['morning', 'noon', 'asr', 'evening', 'night'];
+  /* أيامٌ منذ 1970 بتقويم الجهاز (dayNumber) */
+  function dayNumber(d) {
+    return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(1970, 0, 1)) / 86400000);
+  }
+  /* يوزّع extra بين base بفواصل متساوية (_spread) */
+  function spread(base, extra) {
+    var out = [], step = base.length / (extra.length + 1), bi = 0;
+    for (var ei = 0; ei < extra.length; ei++) {
+      var until = Math.round((ei + 1) * step);
+      while (bi < until && bi < base.length) out.push(base[bi++]);
+      out.push(extra[ei]);
+    }
+    while (bi < base.length) out.push(base[bi++]);
+    return out;
+  }
+  /* (quotePool) الخاصّة والأقوال موزّعةً بين العامّة، بلا تكرار نصّ */
+  function quotePool(p, role) {
+    var seen = {};
+    function uniq(list) {
+      return list.filter(function (q) { return seen[q.text] ? false : (seen[q.text] = true); });
+    }
+    var special = uniq(PERIOD_QUOTES[p].concat(ROLE_QUOTES[role] || []));
+    var general = uniq(GENERAL_QUOTES);
+    var sayings = uniq(WISDOM);
+    return spread(spread(general, sayings), special);
   }
 
   /* «عبد الله» و«أبو بكر» و«نور الدين» كلمتان لا كلمة */
@@ -900,6 +1012,7 @@
       'border:1px solid rgba(255,255,255,.22)}' +
       ".wh-quote{font-family:'QmcAmiri','Amiri',serif;font-size:17px;line-height:1.75}" +
       '.wh-qsrc{font-size:11px;opacity:.85}' +
+      '.wh-saying{font-size:15px;font-weight:500;line-height:1.65}' +
       '.wh-sep{height:1px;background:rgba(255,255,255,.2);margin:8px 0}' +
       '.wh-line{font-size:14.5px;line-height:1.5}' +
       '.wh-cline{font-size:13.5px;line-height:1.45;opacity:.85;margin-top:4px;' +
@@ -1074,7 +1187,12 @@
     if (!compact) {
       h += '<div class="wh-date">' + esc(gregorianLabel(now) + (hijri ? '  ·  ' + hijri : '')) + '</div>';
       h += '<div class="wh-msg">';
-      if (base.quote) {
+      if (base.quote && base.quote.saying) {
+        // 💬 قولٌ لا آيةٌ ولا حديث: خطٌّ عاديّ وعلامة اقتباس، وقائله إن عُرف
+        h += '<div class="wh-saying">❝ ' + esc(base.quote.text) + '</div>' +
+          (base.quote.source ? '<div class="wh-qsrc">— ' + esc(base.quote.source) + '</div>' : '') +
+          '<div class="wh-sep"></div>';
+      } else if (base.quote) {
         h += '<div class="wh-quote">' + esc(base.quote.text) + '</div>' +
           '<div class="wh-qsrc">' + esc(base.quote.source) + '</div><div class="wh-sep"></div>';
       }

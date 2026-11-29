@@ -46,11 +46,12 @@
 
   function header(title, org, center, at, wide) {
     var c = 'text-align:center;margin:0;';
-    var h = '<div style="padding-bottom:9px;border-bottom:2px solid ' + BLUE + '">' +
-      '<div style="' + c + 'font-size:' + (wide ? 11 : 12) + 'px;font-weight:700;color:' + GOLD + '">' + APP + '</div>' +
-      (org ? '<div style="' + c + 'margin-top:3px;font-size:' + (wide ? 16 : 15) + 'px;font-weight:700;color:' + BLUE_DARK + '">' + esc(org) + '</div>' : '') +
-      '<div style="' + c + 'margin-top:3px;font-size:' + (wide ? 23 : 20) + 'px;font-weight:800;color:' + BLUE_DARK + ';line-height:1.35">' + esc(title) + '</div>' +
-      (center && center !== org ? '<div style="' + c + 'font-size:14px;font-weight:700;color:' + INK + '">' + esc(center) + '</div>' : '');
+    // 🏷 (11-29، قرار المستخدم) المؤسسة / المركز سطرٌ واحد، واسم التطبيق في التذييل
+    var sub = center && center !== org ? center : '';
+    var h = '<div style="padding-bottom:7px;border-bottom:2px solid ' + BLUE + '">' +
+      (org || sub ? '<div style="' + c + 'font-size:' + (wide ? 15 : 14) + 'px;font-weight:700;color:' + BLUE_DARK + '">' +
+        esc(org || '') + (org && sub ? ' <span style="color:' + GOLD + '">/</span> ' : '') + esc(sub) + '</div>' : '') +
+      '<div style="' + c + 'margin-top:2px;font-size:' + (wide ? 20 : 18) + 'px;font-weight:800;color:' + BLUE_DARK + ';line-height:1.35">' + esc(title) + '</div>';
     if (at) {
       h += '<div style="' + c + 'margin-top:4px;font-size:12.5px;color:' + MUTED + '">آخر تحديث: ' +
         '<b style="color:' + INK + '">' + ltr(pad2(at.getDate()) + '/' + pad2(at.getMonth() + 1) + '/' + at.getFullYear()) + '</b> ' +
@@ -81,7 +82,7 @@
   }
   function footer(title, org) {
     return '<div style="margin-top:14px;padding-top:6px;border-top:1px solid ' + LINE + ';font-size:10.5px;color:' + MUTED + ';text-align:center">' +
-      esc(APP + ' — ' + title + (org ? ' · ' + org : '')) + '</div>';
+      '<b style="color:' + GOLD + '">' + esc(APP) + '</b> · ' + esc(title + (org ? ' · ' + org : '')) + '</div>';
   }
 
   /** بطاقة اللوحة: عدد البنود ثم السبب ثم جدول م · الاسم · السبب */

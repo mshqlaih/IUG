@@ -1276,7 +1276,7 @@
         (o.center ? '<div style="text-align:center;font-size:13px">' + esc(o.center) + '</div>' : '') +
         '<div style="font-size:11.5px;margin:4px 0 6px">' + esc(o.criteria) + '</div>' +
         '<table><thead>' + head + '</thead><tbody>' + body + '</tbody></table>' +
-        '<div style="font-size:10px;margin-top:5px">' + esc(o.issued) + '</div></div>',
+        '<div style="font-size:10px;margin-top:5px"><b style="color:#C9A23A">تطبيق الصفوة لمتابعة الحلقات القرآنية</b> · ' + esc(o.issued) + '</div></div>',
     };
   }
 
@@ -1399,11 +1399,11 @@
         esc(crit.from ? dmy(crit.from) : 'البداية') + '</b> إلى <b class="ltr" style="color:#1F2A37">' + esc(crit.to ? dmy(crit.to) : 'اليوم') + '</b></div>' : '';
       return PDF_CSS + '<style>.rpx .rpe th,.rpx .rpe td{border:1px solid #DBE3EC;padding:4px 5px;font-size:12px !important;color:#1F2A37 !important}.rpx .rpe th{background:#EEF4FA;color:#123D68 !important}</style>' +
         '<div class="rpx" style="width:' + W + 'px">' +
-        '<div style="border-bottom:2.5px solid #1D5B98;padding-bottom:8px;text-align:center">' +
-        '<div style="color:#C9A23A;font-weight:700;font-size:12px">تطبيق الصفوة لمتابعة الحلقات القرآنية</div>' +
-        (h.top ? '<div style="color:#123D68;font-weight:700;font-size:17px;margin-top:3px">' + esc(h.top) + '</div>' : '') +
-        (h.branch ? '<div style="font-weight:700;font-size:15px">' + esc(h.branch) + '</div>' : '') +
-        '<div style="color:#123D68;font-weight:800;font-size:25px;margin-top:3px">' + title + '</div>' +
+        // 🏷 (11-29) المؤسسة وما تحتها سطرٌ واحد، واسم التطبيق في التذييل
+        '<div style="border-bottom:2px solid #1D5B98;padding-bottom:6px;text-align:center">' +
+        (h.top ? '<div style="color:#123D68;font-weight:700;font-size:15px">' + esc(h.top) +
+          (h.branch ? ' <span style="color:#C9A23A">/</span> ' + esc(h.branch) : '') + '</div>' : '') +
+        '<div style="color:#123D68;font-weight:800;font-size:21px;margin-top:2px">' + title + '</div>' +
         (chosen ? '<div style="font-weight:700;font-size:15px">حلقة ' + esc(chosen.circleName) + '</div>' : '') + periodHtml + '</div>' +
         '<div class="rp-keep" style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:10px 0">' + chips.map(function (c) {
           return '<span style="background:#EEF4FA;border:1px solid #DBE3EC;border-radius:8px;padding:4px 12px;font-size:13px"><b style="color:' + c[2] + ';font-size:17px">' + c[1] + '</b> ' + esc(c[0]) + '</span>';
@@ -1411,7 +1411,7 @@
         '<table class="rpe"><thead>' + head + '</thead><tbody>' + body + '</tbody></table>' +
         '<div class="rp-keep" style="margin-top:10px;background:#FBF6E8;border:1px solid #DBE3EC;border-radius:6px;padding:8px;font-size:11px;color:#5B6878">' +
         '<b style="color:#123D68">طريقة الحساب</b>' + notes.map(function (n) { return '<div>• ' + esc(n) + '</div>'; }).join('') + '</div>' +
-        '<div style="font-size:9.5px;color:#5B6878;margin-top:6px">تطبيق الصفوة لمتابعة الحلقات القرآنية — ' + title + (h.top ? ' · ' + esc(h.branch || h.top) : '') + ' · ' + issued + '</div></div>';
+        '<div style="font-size:9.5px;color:#5B6878;margin-top:6px"><b style="color:#C9A23A">تطبيق الصفوة لمتابعة الحلقات القرآنية</b> · ' + title + (h.top ? ' · ' + esc(h.branch || h.top) : '') + ' · ' + issued + '</div></div>';
     }
 
     function sheets() {
@@ -1490,9 +1490,11 @@
     var days = {}; rows.forEach(function (r) { days[g(r, 'date')] = 1; });
     var nDays = Object.keys(days).length;
 
-    var top = g(st, 'top_name') || g(st, 'root_name');
-    var branch = g(st, 'top_name') && g(st, 'root_name') !== g(st, 'top_name') ? g(st, 'root_name') : '';
-    var center = g(st, 'center_name') !== top && g(st, 'center_name') !== branch ? g(st, 'center_name') : '';
+    // 🏷 رأسٌ مضغوط (قرار المستخدم 11-29): المؤسسة وما تحتها سطرٌ واحد بـ« / »،
+    //    واسم التطبيق في التذييل صغيرًا ذهبيًّا لا في الرأس
+    var org = [];
+    [g(st, 'top_name'), g(st, 'root_name'), g(st, 'center_name')].forEach(function (s) { if (s && org.indexOf(s) === -1) org.push(s); });
+    var top = org[0] || '', branch = org.length > 1 ? org[1] : '';
 
     function chip(label, n, color, pages) {
       return '<span style="background:#EEF4FA;border:1px solid #DBE3EC;border-radius:8px;padding:3px 10px;font-size:12px;white-space:nowrap">' +
@@ -1559,20 +1561,17 @@
 
     var info = [g(st, 'id_no') ? 'رقم الهوية: <b class="ltr">' + esc(g(st, 'id_no')) + '</b>' : '',
       g(st, 'circle_name') ? 'الحلقة: <b>' + esc(g(st, 'circle_name')) + '</b>' : '',
+      g(st, 'teachers') ? 'المعلّم: <b>' + esc(g(st, 'teachers')) + '</b>' : '',
       g(st, 'status_name') ? 'الحالة: <b>' + esc(g(st, 'status_name')) + '</b>' : ''].filter(Boolean).join(' &nbsp;·&nbsp; ');
 
     var html = PDF_CSS + '<style>.rpx .rpe th,.rpx .rpe td{border:1px solid #DBE3EC;padding:4px 5px;font-size:11.5px !important;color:#1F2A37}.rpx .rpe th{background:#EEF4FA;color:#123D68 !important}</style>' +
       '<div class="rpx" style="width:' + W + 'px">' +
-      '<div style="border-bottom:2.5px solid #1D5B98;padding-bottom:8px;text-align:center">' +
-      '<div style="color:#C9A23A;font-weight:700;font-size:12px">تطبيق الصفوة لمتابعة الحلقات القرآنية</div>' +
-      (top ? '<div style="color:#123D68;font-weight:700;font-size:17px;margin-top:3px">' + esc(top) + '</div>' : '') +
-      (branch ? '<div style="font-weight:700;font-size:15px">' + esc(branch) + '</div>' : '') +
-      (center ? '<div style="font-weight:700;font-size:14px">' + esc(center) + '</div>' : '') +
-      '<div style="color:#123D68;font-weight:800;font-size:24px;margin-top:3px">' + title + '</div>' +
-      '<div style="font-weight:700;font-size:18px;margin-top:2px">' + esc(name) + '</div>' +
-      '<div style="color:#5B6878;font-size:13px;margin-top:2px">' + info + '</div>' +
-      (g(st, 'teachers') ? '<div style="color:#5B6878;font-size:13px">معلّم الحلقة: ' + esc(g(st, 'teachers')) + '</div>' : '') +
-      '<div style="text-align:center;color:#5B6878;font-size:13px;margin-top:3px">الفترة: من <b class="ltr" style="color:#1F2A37">' +
+      '<div style="border-bottom:2px solid #1D5B98;padding-bottom:6px;text-align:center">' +
+      (org.length ? '<div style="color:#123D68;font-weight:700;font-size:14px">' + esc(org.join(' / ')) + '</div>' : '') +
+      '<div style="color:#123D68;font-weight:800;font-size:19px;margin-top:2px">' + title + '</div>' +
+      '<div style="font-weight:700;font-size:15px">' + esc(name) + '</div>' +
+      '<div style="color:#5B6878;font-size:12px;margin-top:2px">' + info + '</div>' +
+      '<div style="text-align:center;color:#5B6878;font-size:12px;margin-top:2px">الفترة: من <b class="ltr" style="color:#1F2A37">' +
       esc(dmy(j.from || crit.from)) + '</b> إلى <b class="ltr" style="color:#1F2A37">' + esc(dmy(j.to || crit.to)) + '</b></div></div>' +
       '<div class="rp-keep" style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:10px 0">' + chips.join('') + '</div>' +
       (g(j, 'tasmee_from') ? '<div style="text-align:center;color:#5B6878;font-size:13px;margin-bottom:8px">التسميع في الفترة: من <b style="color:#1F2A37">' +
@@ -1582,7 +1581,7 @@
       examsHtml +
       '<div class="rp-keep" style="margin-top:10px;background:#FBF6E8;border:1px solid #DBE3EC;border-radius:6px;padding:8px;font-size:10.5px;color:#5B6878">' +
       '<b style="color:#123D68">طريقة الحساب</b>' + SA_NOTES.map(function (n) { return '<div>• ' + esc(n) + '</div>'; }).join('') + '</div>' +
-      '<div style="font-size:9.5px;color:#5B6878;margin-top:6px">تطبيق الصفوة لمتابعة الحلقات القرآنية — كشف نشاط ' + esc(name) + ' · ' + issued + '</div></div>';
+      '<div style="font-size:9.5px;color:#5B6878;margin-top:6px"><b style="color:#C9A23A">تطبيق الصفوة لمتابعة الحلقات القرآنية</b> · كشف نشاط ' + esc(name) + ' · ' + issued + '</div></div>';
 
     function sheets() {
       var hd = ['التاريخ', 'اليوم', 'النشاط', 'المقطع (من – إلى)', 'من صفحة', 'إلى صفحة', 'صفحات', 'التقدير', 'أخطاء', 'ملاحظات', 'عذر وليّ الأمر', 'الحلقة'];
