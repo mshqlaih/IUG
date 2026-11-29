@@ -132,6 +132,12 @@
 
   /* ---------- التقارير ---------- */
   var REPORTS = [
+    // 📋 (2026-11-29) كشف نشاط طالب — بلا قدرة كمدخل ⋮ «كشف نشاط طالب» في Flutter؛
+    //    الحارس على السيرفر نطاق الحلقة (sv/report/student-activity)
+    { id: 'student', cap: null, icon: 'fa-calendar-day', color: '#00796b',
+      title: 'كشف نشاط طالب', sub: 'طالبٌ واحد يومًا بيوم: ماذا سمّع وراجع، ومتى حضر وغاب، واختباراته (PDF / Excel)',
+      desc: 'نشاط طالبٍ واحد يومًا بيوم في الفترة: ماذا سمّع وراجع وسرد، والتقدير والأخطاء والملاحظات، ومتى حضر وغاب، واختباراته.',
+      period: 'month' },
     { id: 'placement', cap: 'REPORT_PLACEMENT', icon: 'fa-print', color: '#00796b',
       title: 'تقرير التسكين', sub: 'النموذج المعتمد — صفحةٌ لكل حلقة (PDF / Excel)',
       desc: 'بيانات المعلّم وطلاب الحلقة: المعتمدون (12 مقعدًا) ثم الإضافيون — بأسمائهم الرباعية وهويّاتهم وميلادهم.',
@@ -160,6 +166,7 @@
 
   // REPORT_* مفعّلة متى حمل getUserAccess حقل report_groups (كـAccessService.reportGranted)
   function granted(rep) {
+    if (!rep.cap) return true;
     var ua = (typeof USER_ACCESS !== 'undefined') ? USER_ACCESS : null;
     if (!ua || !Object.prototype.hasOwnProperty.call(ua, 'report_groups')) return true;
     return typeof hasCapability === 'function' && hasCapability(rep.cap);
@@ -190,7 +197,7 @@
     crit = {
       circle: circles.length === 1 ? Number(circles[0].circleNo) : (scope || null),
       from: r.from, to: r.to,
-      statuses: null, cols: null,
+      statuses: null, cols: null, student: null,
     };
     if (rep.id === 'roster') {
       var saved = lsGet('rp_roster_cols:' + user());
@@ -267,6 +274,19 @@
         circles.map(function (c) {
           return '<option value="' + c.circleNo + '"' + (Number(crit.circle) === Number(c.circleNo) ? ' selected' : '') + '>' + esc(c.circleName) + '</option>';
         }).join('') + '</select>';
+    }
+
+    // 📋 الطالب — من طلاب الحلقة المختارة (أو كل حلقاتي) على الجهاز
+    if (rep.id === 'student') {
+      var studs = studentsFor(crit.circle);
+      if (crit.student && !studs.some(function (s) { return Number(s.id) === Number(crit.student); })) crit.student = null;
+      h += '<label class="rp-lbl">الطالب</label>';
+      h += studs.length
+        ? '<select class="rp-select" data-crit="student"><option value="">— اختر الطالب (' + studs.length + ') —</option>' +
+          studs.map(function (s) {
+            return '<option value="' + s.id + '"' + (Number(crit.student) === Number(s.id) ? ' selected' : '') + '>' + esc(studentName(s)) + '</option>';
+          }).join('') + '</select>'
+        : '<div class="rp-fixed">لا طلاب لهذه الحلقة على الجهاز — اسحب البيانات وأنت متّصل.</div>';
     }
 
     // الفترة
@@ -349,7 +369,12 @@
 
   function onChange(e) {
     var t = e.target;
-    if (t.dataset.crit === 'circle') { crit.circle = t.value ? Number(t.value) : null; ui.msg = ui.err = ''; return; }
+    if (t.dataset.crit === 'circle') {
+      crit.circle = t.value ? Number(t.value) : null; ui.msg = ui.err = '';
+      if (ui.rep && ui.rep.id === 'student') render();   // قائمة الطلاب تتبع الحلقة
+      return;
+    }
+    if (t.dataset.crit === 'student') { crit.student = t.value ? Number(t.value) : null; ui.msg = ui.err = ''; return; }
     if (t.dataset.date) {
       crit[t.dataset.date] = t.value || '';
       var pick = t.parentNode.querySelector('.date-pick');
@@ -387,7 +412,7 @@
   async function run(kind) {
     var rep = ui.rep;
     if (!rep || ui.busy) return;
-    var bad = checkPeriod(rep);
+    var bad = checkPeriod(rep) || (rep.id === 'student' && !crit.student ? 'اختر الطالب.' : '');
     if (bad) { ui.err = bad; ui.msg = ''; return render(); }
     ui.busy = kind; ui.err = ''; ui.msg = 'جارٍ جلب البيانات…';
     render();
@@ -440,7 +465,7 @@
   //    للتقرير كلّه: الجوال الضعيف (J7) لا يحتمل canvas بطول عشرات الصفحات.
   // 🔤 اسمٌ لاتينيّ احتياطيّ يُمرَّر لـcrDeliverFile — لا يُستعمل الآن: الاسم العربيّ يُنزَّل
   //    على الكمبيوتر ويُشارَك على الجوال (التشويه كان من مشاركة ويندوز وحدها)
-  var SLUG = { placement: 'Placement', recitation: 'Attendance', monthly: 'Monthly-Detail', summary: 'Circles-Summary', roster: 'Students', exams: 'Exams-Summary' };
+  var SLUG = { student: 'Student-Activity', placement: 'Placement', recitation: 'Attendance', monthly: 'Monthly-Detail', summary: 'Circles-Summary', roster: 'Students', exams: 'Exams-Summary' };
   function asciiName(id) {
     var parts = ['Safwa', SLUG[id] || 'Report'];
     if (crit.circle) parts.push(String(crit.circle));
@@ -1412,7 +1437,176 @@
     };
   }
 
-  var BUILDERS = { placement: buildPlacement, recitation: buildRecitation, monthly: buildMonthly, summary: buildSummary, roster: buildRoster, exams: buildExams };
+  /* =========================================================
+     📋 كشف نشاط طالب (2026-11-29) — نسخة student_activity_pdf.dart (Flutter
+     وتطبيق الطالب): أيّ تغييرٍ هناك يُنقل هنا. sv/report/student-activity
+     ========================================================= */
+  function studentName(s) {
+    if (typeof fullStudentName === 'function') { var n = fullStudentName(s); if (n) return n; }
+    return 'الطالب ' + (s && s.id);
+  }
+  // طلاب حلقاتي (المسموح بدوره فيها) على الجهاز، أو حلقةٍ واحدة منها
+  function studentsFor(circleNo) {
+    var mine = {};
+    myCircles().forEach(function (c) { mine[Number(c.circleNo)] = true; });
+    var all = (typeof _studentsCache !== 'undefined' && Array.isArray(_studentsCache)) ? _studentsCache : [];
+    return all.filter(function (s) {
+      var c = Number(s.circleNo);
+      return mine[c] && (!circleNo || c === Number(circleNo));
+    }).sort(function (a, b) { return cmpAr(studentName(a), studentName(b)); });
+  }
+
+  var SA_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  function saDay(iso) { var d = parseYmd(iso); return d ? SA_DAYS[d.getDay()] : ''; }
+  function saColor(t) {
+    return { 5: '#C62828', 4: '#B26A00', 2: '#00796B', 1: '#2E7D4F', 7: '#1D5B98', 6: '#123D68' }[toI(t)] || '#5B6878';
+  }
+  var SA_NOTES = [
+    'الحضور والغياب أيامٌ لا سجلّات: يومٌ فيه تسميعٌ ومراجعة يومُ حضورٍ واحد',
+    'الحضور: تسميع أو مراجعة أو سرد أو اختبار أو شرح أو حضورٌ بلا تسميع',
+    'غيابٌ في يوم نشاطٍ للحلقة (رحلة، يوم مفتوح…) لا يُحتسب غيابًا',
+    'نسبة الحضور من الأيام المسجّلة حضورًا أو غيابًا',
+    'الصفحات كما سجّلها المعلّم، والتسميع «من – إلى» من أوّل تسميعٍ في الفترة إلى آخره',
+  ];
+
+  async function buildStudent() {
+    var j = await getJson('sv/report/student-activity?student_no=' + crit.student +
+      '&date_from=' + crit.from + '&date_to=' + crit.to, 90000);
+    var st = j.student || {}, sm = j.summary || {};
+    var rows = Array.isArray(j.rows) ? j.rows : [];
+    var exams = Array.isArray(j.exams) ? j.exams : [];
+    var grades = Array.isArray(j.grades) ? j.grades : [];
+    var name = g(st, 'name') || 'الطالب';
+    if (!rows.length && !exams.length) {
+      return { empty: true, emptyMsg: 'لا نشاط مسجّل لـ' + name + ' في هذه الفترة.' };
+    }
+    var title = 'كشف نشاط طالب';
+    var issued = 'صدر في ' + dmy(ymd(new Date()));
+    var S = function (k) { return toI(sm[k]); };
+    var present = S('present_days'), allDays = present + S('excused_days') + S('absent_days');
+    var pct = allDays ? Math.round(present * 100 / allDays) : null;
+    var multiCircle = {}; rows.forEach(function (r) { multiCircle[g(r, 'circle_name')] = 1; });
+    multiCircle = Object.keys(multiCircle).length > 1;
+    var days = {}; rows.forEach(function (r) { days[g(r, 'date')] = 1; });
+    var nDays = Object.keys(days).length;
+
+    var top = g(st, 'top_name') || g(st, 'root_name');
+    var branch = g(st, 'top_name') && g(st, 'root_name') !== g(st, 'top_name') ? g(st, 'root_name') : '';
+    var center = g(st, 'center_name') !== top && g(st, 'center_name') !== branch ? g(st, 'center_name') : '';
+
+    function chip(label, n, color, pages) {
+      return '<span style="background:#EEF4FA;border:1px solid #DBE3EC;border-radius:8px;padding:3px 10px;font-size:12px;white-space:nowrap">' +
+        '<b class="ltr" style="color:' + color + ';font-size:16px">' + esc(n) + '</b> ' + esc(label) +
+        (pages != null ? ' <b class="ltr" style="color:#5B6878">' + esc(n1(pages)) + '</b> صفحة' : '') + '</span>';
+    }
+    var chips = [
+      chip('يوم حضور', present, '#2E7D4F'), chip('غياب بعذر', S('excused_days'), '#B26A00'),
+      chip('غياب بلا عذر', S('absent_days'), '#C62828'),
+    ];
+    if (pct != null) chips.push(chip('نسبة الحضور', pct + '%', '#123D68'));
+    if (S('tasmee_cnt')) chips.push(chip('تسميع', S('tasmee_cnt'), '#2E7D4F', toD(sm.tasmee_pages)));
+    if (S('review_cnt')) chips.push(chip('مراجعة', S('review_cnt'), '#00796B', toD(sm.review_pages)));
+    if (S('sard_cnt')) chips.push(chip('سرد', S('sard_cnt'), '#1D5B98', toD(sm.sard_pages)));
+    if (S('exam_cnt')) chips.push(chip('اختبار جزء', S('exam_cnt'), '#123D68'));
+    if (S('explain_cnt')) chips.push(chip('شرح', S('explain_cnt'), '#5B6878'));
+    if (S('silent_cnt')) chips.push(chip('حضر ولم يسمّع', S('silent_cnt'), '#5B6878'));
+    if (S('tasmee_cnt') + S('review_cnt') + S('sard_cnt')) chips.push(chip('خطأ', S('errors'), '#B26A00'));
+    grades.forEach(function (x) { chips.push(chip(g(x, 'name'), toI(x.count), '#1D5B98')); });
+
+    function noteOf(r) {
+      return [g(r, 'guardian_reason') ? 'عذر وليّ الأمر: ' + g(r, 'guardian_reason') : '', g(r, 'notes'),
+        multiCircle && g(r, 'circle_name') ? 'حلقة ' + g(r, 'circle_name') : ''].filter(Boolean).join(' · ');
+    }
+    function pagesOf(r) {
+      var pf = g(r, 'page_from'), pt = g(r, 'page_to');
+      if (!pf) return '';
+      return pt && pt !== pf ? pf + ' – ' + pt : pf;
+    }
+
+    var W = 740;
+    var cols = [['اليوم', 2.1], ['النشاط', 1.9], ['المقطع (من – إلى)', 4.6], ['صفحات', 1.1], ['التقدير', 1.4], ['أخطاء', 1.1], ['ملاحظات', 3.2]];
+    var flex = cols.reduce(function (s, c) { return s + c[1]; }, 0), unit = W / flex;
+    var head = '<tr>' + cols.map(function (c) { return '<th style="width:' + Math.round(c[1] * unit) + 'px">' + esc(c[0]) + '</th>'; }).join('') + '</tr>';
+    var last = null, di = -1;
+    var body = rows.map(function (r) {
+      var d = g(r, 'date'), first = d !== last;
+      if (first) di++;
+      last = d;
+      var content = !!g(r, 'range'), pg = pagesOf(r), er = g(r, 'errors');
+      return '<tr' + (di % 2 ? ' style="background:#FBF6E8"' : '') + '>' +
+        '<td>' + (first ? '<b>' + esc(saDay(d)) + '</b><br><span class="ltr" style="font-size:10px;color:#5B6878">' + esc(dmy(d)) + '</span>' : '') + '</td>' +
+        // اللون على span لا td: «.rpx td{color:inherit !important}» يغلب نمط الخليّة
+        '<td class="r"><b style="color:' + saColor(r.type) + '">' + esc(g(r, 'type_name')) + '</b></td>' +
+        '<td class="r">' + (content ? esc(g(r, 'range')) + (pg ? '<br><span style="font-size:9.5px;color:#5B6878">ص <span class="ltr">' + esc(pg) + '</span></span>' : '') : '') + '</td>' +
+        '<td class="ltr">' + (content ? esc(n1(r.pages)) : '') + '</td>' +
+        '<td>' + esc(g(r, 'grade')) + '</td>' +
+        '<td class="ltr">' + (content && er !== '' ? '<span style="color:' + (toI(er) > 0 ? '#B26A00' : '#2E7D4F') + '">' + esc(er) + '</span>' : '') + '</td>' +
+        '<td class="r"><span style="font-size:10.5px;color:#5B6878">' + esc(noteOf(r)) + '</span></td></tr>';
+    }).join('');
+
+    var examsHtml = !exams.length ? '' :
+      '<div class="rp-keep" style="margin-top:12px"><b style="color:#123D68;font-size:14px">اختباراته في الفترة</b>' +
+      '<table class="rpe" style="margin-top:4px"><thead><tr><th>التاريخ</th><th>الاختبار</th><th>الجزء</th><th>الدرجة</th><th>النتيجة</th></tr></thead><tbody>' +
+      exams.map(function (e, i) {
+        var pf = g(e, 'part_from'), pt = g(e, 'part_to');
+        var parts = !pf ? '' : (pt && pt !== pf ? pf + ' – ' + pt : pf);
+        var ok = g(e, 'passed') !== 'N';
+        return '<tr' + (i % 2 ? ' style="background:#FBF6E8"' : '') + '><td class="ltr">' + esc(dmy(g(e, 'day'))) + '</td>' +
+          '<td class="r">' + esc(g(e, 'type_name')) + '</td><td class="ltr">' + esc(parts) + '</td>' +
+          '<td class="ltr">' + (e.avg != null ? esc(n1(e.avg)) : '') + '</td>' +
+          '<td><b style="color:' + (ok ? '#2E7D4F' : '#C62828') + '">' + (ok ? 'ناجح' : 'لم ينجح') + (g(e, 'approved') === 'Y' ? '' : ' · بانتظار الاعتماد') + '</b></td></tr>';
+      }).join('') + '</tbody></table></div>';
+
+    var info = [g(st, 'id_no') ? 'رقم الهوية: <b class="ltr">' + esc(g(st, 'id_no')) + '</b>' : '',
+      g(st, 'circle_name') ? 'الحلقة: <b>' + esc(g(st, 'circle_name')) + '</b>' : '',
+      g(st, 'status_name') ? 'الحالة: <b>' + esc(g(st, 'status_name')) + '</b>' : ''].filter(Boolean).join(' &nbsp;·&nbsp; ');
+
+    var html = PDF_CSS + '<style>.rpx .rpe th,.rpx .rpe td{border:1px solid #DBE3EC;padding:4px 5px;font-size:11.5px !important;color:#1F2A37}.rpx .rpe th{background:#EEF4FA;color:#123D68 !important}</style>' +
+      '<div class="rpx" style="width:' + W + 'px">' +
+      '<div style="border-bottom:2.5px solid #1D5B98;padding-bottom:8px;text-align:center">' +
+      '<div style="color:#C9A23A;font-weight:700;font-size:12px">تطبيق الصفوة لمتابعة الحلقات القرآنية</div>' +
+      (top ? '<div style="color:#123D68;font-weight:700;font-size:17px;margin-top:3px">' + esc(top) + '</div>' : '') +
+      (branch ? '<div style="font-weight:700;font-size:15px">' + esc(branch) + '</div>' : '') +
+      (center ? '<div style="font-weight:700;font-size:14px">' + esc(center) + '</div>' : '') +
+      '<div style="color:#123D68;font-weight:800;font-size:24px;margin-top:3px">' + title + '</div>' +
+      '<div style="font-weight:700;font-size:18px;margin-top:2px">' + esc(name) + '</div>' +
+      '<div style="color:#5B6878;font-size:13px;margin-top:2px">' + info + '</div>' +
+      (g(st, 'teachers') ? '<div style="color:#5B6878;font-size:13px">معلّم الحلقة: ' + esc(g(st, 'teachers')) + '</div>' : '') +
+      '<div style="text-align:center;color:#5B6878;font-size:13px;margin-top:3px">الفترة: من <b class="ltr" style="color:#1F2A37">' +
+      esc(dmy(j.from || crit.from)) + '</b> إلى <b class="ltr" style="color:#1F2A37">' + esc(dmy(j.to || crit.to)) + '</b></div></div>' +
+      '<div class="rp-keep" style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:10px 0">' + chips.join('') + '</div>' +
+      (g(j, 'tasmee_from') ? '<div style="text-align:center;color:#5B6878;font-size:13px;margin-bottom:8px">التسميع في الفترة: من <b style="color:#1F2A37">' +
+        esc(g(j, 'tasmee_from')) + '</b> إلى <b style="color:#1F2A37">' + esc(g(j, 'tasmee_to')) + '</b></div>' : '') +
+      (rows.length ? '<table class="rpe"><thead>' + head + '</thead><tbody>' + body + '</tbody></table>'
+        : '<div style="text-align:center;color:#5B6878;font-weight:700;padding:16px">لا نشاط مسجّل له في هذه الفترة</div>') +
+      examsHtml +
+      '<div class="rp-keep" style="margin-top:10px;background:#FBF6E8;border:1px solid #DBE3EC;border-radius:6px;padding:8px;font-size:10.5px;color:#5B6878">' +
+      '<b style="color:#123D68">طريقة الحساب</b>' + SA_NOTES.map(function (n) { return '<div>• ' + esc(n) + '</div>'; }).join('') + '</div>' +
+      '<div style="font-size:9.5px;color:#5B6878;margin-top:6px">تطبيق الصفوة لمتابعة الحلقات القرآنية — كشف نشاط ' + esc(name) + ' · ' + issued + '</div></div>';
+
+    function sheets() {
+      var hd = ['التاريخ', 'اليوم', 'النشاط', 'المقطع (من – إلى)', 'من صفحة', 'إلى صفحة', 'صفحات', 'التقدير', 'أخطاء', 'ملاحظات', 'عذر وليّ الأمر', 'الحلقة'];
+      var aoa = [[title + ' — ' + name], [[top, branch, g(st, 'circle_name') ? 'الحلقة: ' + g(st, 'circle_name') : '',
+        'الفترة: ' + dmy(crit.from) + ' — ' + dmy(crit.to), issued].filter(Boolean).join(' · ')]];
+      var merges = [mergeRow(0, 0, hd.length - 1), mergeRow(1, 0, hd.length - 1)];
+      aoa.push(hd);
+      rows.forEach(function (r) {
+        aoa.push([dmy(g(r, 'date')), saDay(g(r, 'date')), g(r, 'type_name'), g(r, 'range'), g(r, 'page_from'), g(r, 'page_to'),
+          r.pages != null ? toD(r.pages) : '', g(r, 'grade'), g(r, 'errors'), g(r, 'notes'), g(r, 'guardian_reason'), g(r, 'circle_name')]);
+      });
+      return [{ name: 'كشف النشاط', aoa: aoa, merges: merges, cols: [12, 9, 14, 34, 8, 8, 8, 10, 7, 34, 22, 20] }];
+    }
+
+    return {
+      count: nDays + ' يومًا · ' + rows.length + ' سجلًّا',
+      landscape: false,
+      fileName: fileSafe('كشف نشاط ' + name + ' - ' + periodName(crit.from, crit.to)),
+      pdf: function () { return [html]; },
+      xlsx: sheets,
+    };
+  }
+
+  var BUILDERS = { student: buildStudent, placement: buildPlacement, recitation: buildRecitation, monthly: buildMonthly, summary: buildSummary, roster: buildRoster, exams: buildExams };
 
   /* ---------- الفتح والإغلاق ---------- */
   function openCircleReports() {
