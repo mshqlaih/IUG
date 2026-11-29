@@ -637,7 +637,7 @@ function openCircleActions() {
         row('status', 'fa-id-card', 'حالات الطلاب', 'طلب «منقطع» أو تغيير التصنيف') +
         row('report', 'fa-chart-simple', 'تقرير الأنشطة', 'Excel · PDF · مشاركة') +
         (window.QmcReports && QmcReports.anyVisible()
-            ? row('reports', 'fa-file-lines', 'تقارير الحلقة', 'التسكين · الحضور والتسميع · الشهري · الكشف') : '') +
+            ? row('reports', 'fa-file-lines', 'تقارير الحلقة', 'كشف نشاط طالب · التسكين · الحضور والتسميع · الشهري') : '') +
         row('add', 'fa-user-plus', 'طالب جديد', 'برقم الهوية ويُجلب الاسم') +
         '<div class="modal-actions"><button type="button" class="modal-btn modal-cancel" data-close>إغلاق</button></div></div>';
     o.addEventListener('click', ev => {
