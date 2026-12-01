@@ -679,10 +679,18 @@
 
   var listMsg = '';
 
+  // ✅ (2026-12-01) الإعلان المقروء يُطوى في «المقروءة (N)» أسفل القائمة — نظير
+  //    inbox_screen.dart. وما قُرئ في هذه الزيارة يبقى مكانه حتى تُغلق اللوحة.
+  var showRead = false, readThisVisit = {};
+
   function renderList() {
     var host = document.getElementById('inboxList');
     if (!host) return;
-    var items = all();
+    var everything = all();
+    var folded = function (m) { return isAnn(m) && isRead(m) && !readThisVisit[m.key]; };
+    var items = everything.filter(function (m) { return !folded(m); });
+    var readOld = everything.filter(folded);
+    if (showRead) items = items.concat(readOld);
     var fetched = loadCache().fetchedAt;
     var h = '<p class="is-meta">' +
       (fetched ? 'آخر تحديث: ' + esc(stamp(new Date(fetched).toLocaleString('sv-SE'))) : 'لم تُجلب الرسائل بعد') +
@@ -690,14 +698,23 @@
       (listMsg ? ' · ' + esc(listMsg) : '') + '</p>';
     if (!items.length) {
       h += '<div class="is-empty"><i class="fas fa-inbox" style="font-size:30px;opacity:.5"></i><br>' +
-           'لا رسائل الآن.</div>';
+           (readOld.length ? 'لا رسائل جديدة.' : 'لا رسائل الآن.') + '</div>';
     }
-    items.forEach(function (m) {
+    var foldBtn = readOld.length
+      ? '<div style="text-align:center;margin:6px 0"><button type="button" id="inboxFoldBtn" ' +
+        'style="background:none;border:0;color:var(--primary);font:inherit;cursor:pointer;padding:8px">' +
+        '<i class="fas fa-chevron-' + (showRead ? 'up' : 'down') + '"></i> ' +
+        (showRead ? 'إخفاء المقروءة' : 'المقروءة (' + readOld.length + ')') + '</button></div>'
+      : '';
+    items.forEach(function (m, i) {
+      // زرّ الطيّ قبل أوّل مقروءةٍ قديمة متى فُتحت
+      if (showRead && foldBtn && i === items.length - readOld.length) { h += foldBtn; foldBtn = ''; }
       var read = isRead(m), scope = scopeLabel(m), lt = listTableHtml(m);
       var rows = (m.data && Array.isArray(m.data.rows)) ? m.data.rows.filter(function (r) {
         return r && typeof r === 'object';
       }) : [];
-      h += '<div class="is-card' + (m.severity === 'URGENT' ? ' URGENT' : (!read && isAnn(m) ? ' unread' : '')) + '">' +
+      h += '<div class="is-card' + (m.severity === 'URGENT' ? ' URGENT' : (!read && isAnn(m) ? ' unread' : '')) + '"' +
+        (folded(m) ? ' style="opacity:.75"' : '') + '>' +
         '<div class="t">' + (isAlert(m) ? '🔔 ' : '📢 ') + esc(m.title) + '</div>' +
         (scope ? '<div class="s">' + esc(scope) + '</div>' : '') +
         (lt || (m.body ? '<div class="b">' + (isAnn(m) && !rows.length ? annHtml(m.body)
@@ -717,14 +734,17 @@
           ? '<button type="button" data-adm="' + esc(QmcAdm.letterOf(m.body)) + '"><i class="fas fa-reply"></i> ردّك</button>' : '') +
         '</div></div>';
     });
+    h += foldBtn;
     host.innerHTML = h;
+    var fb = document.getElementById('inboxFoldBtn');
+    if (fb) fb.onclick = function () { showRead = !showRead; renderList(); };
     Array.prototype.forEach.call(host.querySelectorAll('button[data-adm]'), function (b) {
       b.onclick = async function () {
         // الردّ اطّلاعٌ ضمنًا — يُقرّ بالقراءة أوّلًا كي لا تبقى الرسالة «جديدة»
         var key = b.parentNode.querySelector('button[data-read]');
         if (key) {
           var m = all().filter(function (x) { return x.key === key.getAttribute('data-read'); })[0];
-          if (m) { await markRead(m); refreshUi(); }
+          if (m) { readThisVisit[m.key] = true; await markRead(m); refreshUi(); }
         }
         QmcAdm.open(b.getAttribute('data-adm') || null);
       };
@@ -742,6 +762,7 @@
         var m = all().filter(function (x) { return x.key === key; })[0];
         if (!m) return;
         b.disabled = true;
+        readThisVisit[m.key] = true;
         await markRead(m);
         refreshUi();
       };
@@ -791,6 +812,7 @@
     var sheet = document.getElementById('inboxSheet');
     if (sheet) sheet.style.display = 'none';
     document.body.style.overflow = '';
+    readThisVisit = {}; showRead = false;
   }
 
   /* ---------- إشعارات الجوال (push/* — QMC_PUSH_PKG، التطبيق 102) ----------

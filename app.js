@@ -6559,7 +6559,9 @@ async function _pullRecordsFromServer(opts) {
         // 🧹 (2026-11-17) ما حُذف أو نُقل على السيرفر يُحذف من الجهاز: سجلٌّ مرفوع في
         //    نافذة السحب (آخر 6 أيام) لم يعد في جوابه. لا يُطبَّق إن كان الجواب مقطوعًا
         //    (hasMore) فلا يُحذف ما لم يصل.
-        if (!recordsData.hasMore && remoteRecords.length < 250) {
+        // ⚠️ (11-29) والجواب الفارغ لا يمحو: معالج circleActivity صار يردّ قائمةً
+        //    فارغة لتوكنٍ لا يخصّ صاحب الرابط (لا خطأ)، فكان يمسح سجلّات الأسبوع
+        if (!recordsData.hasMore && remoteRecords.length > 0 && remoteRecords.length < 250) {
             const minDate = ymdLocal(new Date(Date.now() - 6 * 86400000));
             const localAll = await new Promise(r => {
                 const req = storeRec.getAll();
@@ -6733,14 +6735,17 @@ async function pullRangeFromServer(from, to) {
         const storeRec = tx.objectStore("records");
         const { remoteKeys } = await storeRemoteRecords(storeRec, items, {});
 
-        // 🧹 ما حُذف على السيرفر في الفترة نفسها يُحذف من الجهاز — للطلاب
-        //    المخزَّنين وحدهم (طلاب حلقاته)، والمرفوع وحده
+        // 🧹 ما حُذف على السيرفر في الفترة نفسها يُحذف من الجهاز — المرفوع وحده،
+        //    ولطلاب **حلقةٍ أعاد السيرفر سجلّاتها** (قاعدة Flutter نفسها): جوابٌ
+        //    فارغ (توكنٌ لم يُقبل ⇒ قائمةٌ فارغة لا خطأ) لا يمحو شيئًا
+        const circles = {};
+        items.forEach(r => { const c = Number(r.circle_no || 0); if (c) circles[c] = true; });
         const [localRec, localStu] = await Promise.all([
             new Promise(r => { const q = storeRec.getAll(); q.onsuccess = e => r(e.target.result || []); q.onerror = () => r([]); }),
             new Promise(r => { const q = tx.objectStore("students").getAll(); q.onsuccess = e => r(e.target.result || []); q.onerror = () => r([]); }),
         ]);
         const mine = {};
-        localStu.forEach(s => { mine[Number(s.id)] = true; });
+        localStu.forEach(s => { if (circles[Number(s.circleNo)]) mine[Number(s.id)] = true; });
         for (const l of localRec) {
             if (!l.synced || !l.date || l.date < from || l.date > to) continue;
             if (!mine[Number(l.student)]) continue;
