@@ -412,11 +412,16 @@
     var ot = od != null && oo != null && oo >= 8
       ? { days: Math.round(od), of: Math.round(oo), badge: i.cur.ot_badge === 'Y' } : null;
     var otUnit = ot ? 'من ' + ot.of + ' ' + (ot.of <= 10 ? 'أيام' : 'يومًا') + ' رُصدت في يومها' : '';
+    // ❔ (2026-12-01، نظير HarvestItem.onTimeUnknownLine) أيامٌ بلا وقت الجهاز وصلت بعد يومها
+    var unkN = Math.round(n(i, 'ot_unk') || 0);
+    var unkLine = unkN <= 0 ? '' : '\n' + (unkN === 1 ? 'يومٌ واحد' : unkN === 2 ? 'يومان'
+      : unkN <= 10 ? unkN + ' أيام' : unkN + ' يومًا')
+      + ' لم يُعرف وقت رصده (نسخةٌ قديمة من التطبيق رفعته لاحقًا) فلم يُحسب';
     if (ot) out.push(ot.badge
       ? { kicker: '🏅 وسام «الرصد بيومه»', big: String(ot.days), unit: otUnit,
-          sub: 'نالت الحلقة الوسام: رُصدت 90٪ من أيامها فأكثر في يومها، أوّلًا بأوّل', foot: 'انضباطٌ يُشكر عليه' }
+          sub: 'نالت الحلقة الوسام: رُصدت 90٪ من أيامها فأكثر في يومها، أوّلًا بأوّل' + unkLine, foot: 'انضباطٌ يُشكر عليه' }
       : { kicker: 'الرصد بيومه', big: Math.round(100 * ot.days / ot.of) + '٪', unit: 'من أيام الحلقة رُصدت في يومها',
-          sub: ot.days + ' ' + otUnit + '\nالوسام لمن رصد 90٪ من أيامه في يومها، والأيام التي لم تُرصد أصلًا تُحسب متأخّرة' });
+          sub: ot.days + ' ' + otUnit + '\nالوسام لمن رصد 90٪ من أيامه في يومها، والأيام التي لم تُرصد أصلًا تُحسب متأخّرة' + unkLine });
 
     var passed = Math.round(n(i, 'passed') || 0);
     var dx = diff(passed, p(i, 'passed'));
