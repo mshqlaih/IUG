@@ -991,6 +991,10 @@
                     <button type="button" id="moreSchedule" onclick="openCircleSchedule()">
                         <span class="more-ic"><i class="fas fa-calendar-days"></i></span>
                         <span class="more-t"><b>موعد الحلقة</b><small>وصلتُ · انصرفتُ · مواعيد الأسبوع</small></span><i class="fas fa-chevron-left more-go"></i></button>
+                    <!-- 🟩 (2026-12-01) الرصد بيومه يومًا يومًا — ontime.js (org/harvest/days) -->
+                    <button type="button" id="moreOntime" onclick="openOnTimeDays()">
+                        <span class="more-ic"><i class="fas fa-calendar-check"></i></span>
+                        <span class="more-t"><b>الرصد بيومه</b><small>أيام الحلقة يومًا يومًا: في يومها أم متأخرة</small></span><i class="fas fa-chevron-left more-go"></i></button>
                     <button type="button" id="moreStatus" onclick="openCircleStatus()">
                         <span class="more-ic"><i class="fas fa-id-card"></i></span>
                         <span class="more-t"><b>حالات الطلاب</b><small>طلب «منقطع» أو تغيير التصنيف</small></span><i class="fas fa-chevron-left more-go"></i></button>
@@ -1487,6 +1491,7 @@
     <script src="claims.js"></script>
     <script src="schedule.js"></script>
     <script src="harvest.js"></script>
+<script src="ontime.js"></script>
     <!-- 🗂 سجلّي الإداريّ والردّ على الإجراءات (بعد inbox.js: زرّ «ردّك» في الرسالة) -->
     <script src="adm_record.js"></script>
     <!-- 🧑‍🏫 يوم المحفّظ: «لن أحضر» والنيابة (قبل welcome.js: يرسم في #whTday) -->

@@ -419,9 +419,9 @@
       + ' لم يُعرف وقت رصده (نسخةٌ قديمة من التطبيق رفعته لاحقًا) فلم يُحسب';
     if (ot) out.push(ot.badge
       ? { kicker: '🏅 وسام «الرصد بيومه»', big: String(ot.days), unit: otUnit,
-          sub: 'نالت الحلقة الوسام: رُصدت 90٪ من أيامها فأكثر في يومها، أوّلًا بأوّل' + unkLine, foot: 'انضباطٌ يُشكر عليه' }
+          sub: 'نالت الحلقة الوسام: رُصدت 90٪ من أيامها فأكثر في يومها، أوّلًا بأوّل' + unkLine, foot: 'انضباطٌ يُشكر عليه', days: i.no }
       : { kicker: 'الرصد بيومه', big: Math.round(100 * ot.days / ot.of) + '٪', unit: 'من أيام الحلقة رُصدت في يومها',
-          sub: ot.days + ' ' + otUnit + '\nالوسام لمن رصد 90٪ من أيامه في يومها، والأيام التي لم تُرصد أصلًا تُحسب متأخّرة' + unkLine });
+          sub: ot.days + ' ' + otUnit + '\nالوسام لمن رصد 90٪ من أيامه في يومها، والأيام التي لم تُرصد أصلًا تُحسب متأخّرة' + unkLine, days: i.no });
 
     var passed = Math.round(n(i, 'passed') || 0);
     var dx = diff(passed, p(i, 'passed'));
@@ -554,6 +554,8 @@
       }).join('') + '</div>';
     }
     h += '<div class="hv-stage" data-act="tap">' + cardHtml(slides[st.slide], slides.length, it) + '</div>' +
+      // 🟩 (2026-12-01) أيام الحلقة يومًا يومًا — تحت البطاقة لا فيها (لا يدخل صورة المشاركة)
+      (slides[st.slide].days && window.QmcOntime ? '<button type="button" class="hv-days" data-act="days" data-no="' + slides[st.slide].days + '"><i class="fas fa-calendar-check"></i> أيام الحلقة يومًا يومًا</button>' : '') +
       '<div class="hv-nav">' +
       '<button type="button" class="hv-btn hv-outline" data-act="prev"' + (st.slide > 0 ? '' : ' disabled') + '><i class="fas fa-chevron-right"></i> السابق</button>' +
       '<button type="button" class="hv-btn hv-tonal" data-act="share"' + (st.sharing ? ' disabled' : '') + '>' +
@@ -580,6 +582,7 @@
       case 'prev': return go(-1);
       case 'next': return go(1);
       case 'share': return share();
+      case 'days': return window.QmcOntime && QmcOntime.open(Number(b.dataset.no), hv && hv.ym);
       case 'item': st.item = parseInt(b.dataset.i, 10) || 0; st.slide = 0; return render();
       case 'tap': {
         // الضغط على النصف الأيمن يعيد (الاتجاه من اليمين)، والأيسر يتقدّم
@@ -682,6 +685,7 @@
     '.hv-prov-note{text-align:center;font-size:12px;font-weight:600;color:#92400e;line-height:1.4;margin-bottom:6px}' +
     '.hv-entry-text span.hv-prov{font-size:12px;font-weight:600;color:#92400e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '.hv-export{width:360px}.hv-export .hv-main{flex:none;overflow:visible;padding:28px 0}' +
+    '.hv-days{align-self:center;margin-top:8px;background:none;border:none;color:var(--primary);font-weight:600;font-size:14px}' +
     '.hv-nav{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px}' +
     '.hv-btn{display:inline-flex;align-items:center;gap:6px;background:var(--primary);color:#fff;border-radius:22px;padding:9px 14px;font-size:14px}' +
     '.hv-btn:disabled{opacity:.45}' +

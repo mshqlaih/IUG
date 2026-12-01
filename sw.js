@@ -14,6 +14,7 @@ const CACHE_NAME = 'quran-app-v2.69';
 // ✅ account.js (2026-10-28): تأكيد البريد الإلكتروني (user/account/*)
 // ✅ schedule.js (2026-11-02): موعد الحلقة + الوصول والانصراف + PDF (org/circle-schedule)
 // ✅ harvest.js (2026-11-02): حصاد الشهر لمعلّم الحلقة («طلابي») ومعلّم الدورة («دوراتي») (org/harvest)
+// ✅ ontime.js (2026-12-01): «الرصد بيومه» يومًا يومًا — تقويم الشهر (org/harvest/days)
 // ✅ adm_record.js (2026-11-08): سجلّي الإداريّ والردّ على الإجراءات (org/adm-mine · POST org/adm)
 // ✅ welcome.js (2026-11-09): 🏠 الرئيسية — التحية ومواعيدي والاختصارات و«يحتاج تدخّلك»
 //    (org/welcome · org/branding · org/agenda · org/insights)
@@ -31,12 +32,12 @@ const CACHE_NAME = 'quran-app-v2.69';
 //    sv/monthlyReport · sv/report/students · sv/report/exams-summary)
 const SHELL_FILES = ['index.html', 'login.html', 'exam.html', 'exam_cq.js', 'app.js', 'api.js', 'courses.js',
                      'course_roles.js', 'course_extras.js', 'mushaf.js', 'inbox.js', 'appearance.js', 'help.js',
-                     'account.js', 'claims.js', 'schedule.js', 'harvest.js', 'adm_record.js', 'welcome.js',
+                     'account.js', 'claims.js', 'schedule.js', 'harvest.js', 'ontime.js', 'adm_record.js', 'welcome.js',
                      'teacher_day.js', 'status_req.js', 'share_card.js', 'partial_days.js', 'row_entry.js',
                      'reports.js', 'adhkar.js', 'insight_share.js', 'app.css', 'safwa.css', 'shell.css', 'dark.css'];
 const SHELL = ['./', './index.html', './login.html', './exam.html', './exam_cq.js', './app.css', './safwa.css', './shell.css', './dark.css', './app.js', './api.js',
                './courses.js', './course_roles.js', './course_extras.js', './mushaf.js', './inbox.js',
-               './appearance.js', './help.js', './account.js', './claims.js', './schedule.js', './harvest.js', './adm_record.js', './welcome.js',
+               './appearance.js', './help.js', './account.js', './claims.js', './schedule.js', './harvest.js', './ontime.js', './adm_record.js', './welcome.js',
                './teacher_day.js', './status_req.js', './share_card.js', './partial_days.js', './row_entry.js',
                './reports.js', './adhkar.js', './insight_share.js'];
 
