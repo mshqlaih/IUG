@@ -98,7 +98,7 @@
 
   function cellHtml(k, opts) {
     var cls = 'ot-cell' + (k ? ' ot-' + k : '') + (opts.today ? ' ot-today' : '') +
-      (opts.future ? ' ot-future' : '') + (opts.sched && !k ? ' ot-sched' : '');
+      (opts.future ? ' ot-future' : '') + (opts.sched && !k ? (opts.future ? ' ot-sched-f' : ' ot-sched') : '');
     return '<button type="button" class="' + cls + '"' + (opts.data ? ' data-act="day" data-d="' + opts.data + '"' : ' disabled') + '>' +
       (opts.label || '') + '</button>';
   }
@@ -281,32 +281,53 @@
     '.ot-chips button{background:#fff;color:#334155;border:1px solid #cbd5e1;border-radius:20px;padding:6px 12px;font-size:13.5px}' +
     '.ot-chips button.on{background:var(--primary-wash,#e8f0fe);border-color:var(--primary,#1a73e8);font-weight:700}' +
     '.ot-sum{background:#fff;border:1px solid #0000001f;border-radius:14px;padding:12px 14px;text-align:center;margin:8px 0 10px}' +
-    '.ot-name{font-size:15px}.ot-pct{font-size:34px;font-weight:800;direction:ltr}.ot-pct.good{color:#1b5e20}.ot-pct.warn{color:#8a4b00}' +
+    '.ot-name{font-size:15px}.ot-pct{font-size:34px;font-weight:800;direction:ltr}' +
     '.ot-small{font-size:12.5px;color:#00000089;line-height:1.45;margin-top:2px}.ot-gold{color:#8a6a10;font-weight:700}.ot-start{text-align:right;margin-bottom:8px}' +
     '.ot-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}' +
     '.ot-head{text-align:center;font-size:12px;color:#00000089}' +
     '.ot-cell{aspect-ratio:1;border-radius:8px;border:none;background:transparent;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#00000061;font-size:15px;position:relative;min-width:0}' +
-    '.ot-cell:disabled{cursor:default}.ot-sched{background:#f7f8f9;color:#00000089}.ot-future{color:#00000042}' +
+    '.ot-sched-f{box-shadow:inset 0 0 0 1px #0000001f}.ot-cell:disabled{cursor:default}.ot-sched{background:#f7f8f9;color:#00000089}.ot-future{color:#00000042}' +
     '.ot-dn{line-height:1.1}.ot-late{font-size:10.5px;line-height:1}' +
-    '.ot-OT{background:#cdebd3;color:#1b5e20;font-weight:700}.ot-LATE{background:#fde3c0;color:#8a4b00;font-weight:700}' +
-    '.ot-MISS{background:#fbddda;color:#a8322b;font-weight:700}' +
-    '.ot-UNK{background:repeating-linear-gradient(135deg,#eceff1 0 4px,#cfd8dc 4px 6px);color:#00000089;font-weight:700}' +
-    '.ot-XOT{background:#dce9f9;color:#1e4e8c;font-weight:700}.ot-XLATE{background:#fff;box-shadow:inset 0 0 0 1.4px #7fa6d6;color:#1e4e8c;font-weight:700}' +
-    '.ot-OFF{background:#f3f4f5;color:#00000061}' +
+    '.ot-OT,.ot-LATE,.ot-MISS,.ot-UNK,.ot-XOT,.ot-XLATE{font-weight:700}' +
+
     '.ot-today{outline:1.8px dashed var(--primary,#1a73e8);outline-offset:-2px}' +
     '.ot-legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;font-size:12px;color:#00000089}' +
     '.ot-legend span{display:inline-flex;align-items:center;gap:5px}.ot-legend .ot-cell{width:14px;height:14px;border-radius:3px;display:inline-block}' +
-    '.ot-hint{margin-top:12px;background:#dce9f9;color:#1e4e8c;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.5}' +
+    '.ot-hint{margin-top:12px;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.5}' +
     '.ot-link{background:none;border:none;color:var(--primary,#1a73e8);font-weight:600;padding:6px 0 0;display:block;margin-inline-start:auto}' +
     '.ot-sheet-wrap{position:fixed;inset:0;background:#00000059;align-items:flex-end;justify-content:center;z-index:2200}' +
     '.ot-sheet{background:#fff;border-radius:18px 18px 0 0;padding:16px 18px calc(16px + env(safe-area-inset-bottom));width:100%;max-width:560px;box-sizing:border-box;max-height:80vh;overflow-y:auto}' +
     '.ot-sheet-t{display:block;font-size:17px;margin-bottom:8px}.ot-sheet p{margin:0 0 6px;font-size:14px;line-height:1.5}' +
     '.ot-chip{display:inline-block;border-radius:20px;padding:4px 10px;font-size:13px;margin-bottom:8px;aspect-ratio:auto}';
+  /* 🎨 (12-01، نظير OtColors في Flutter) لوحتان صريحتان نهاريّة وليليّة — خارج محوّل
+   * الألوان (data-no-remap) فلا يُبهت «في يومه»: وحده تعبئةٌ مصمتة بارزة، وما سواه سطحٌ
+   * هادئ معناه في لون رقمه. الأرقام نفسها في lib/widgets/ontime_cell.dart ومحروسة
+   * بالتباين في test/ontime_days_test.dart */
+  var PALETTE =
+    '.ot-OT{background:#2e7d4f;color:#fff}.ot-LATE{background:#ffe2b3;color:#7a3f00}' +
+    '.ot-MISS{background:#fadbd8;color:#9b2c24}' +
+    '.ot-UNK{background:repeating-linear-gradient(135deg,#eef1f3 0 4px,#dce2e6 4px 6px);color:#4e5d66}' +
+    '.ot-XOT{background:#d3e4fa;color:#164a87}.ot-XLATE{background:transparent;box-shadow:inset 0 0 0 1.5px #6f98cc;color:#164a87}' +
+    '.ot-OFF{background:#f0f2f3;color:#5f686d}.ot-sched{background:#f5f6f7}' +
+    '.ot-pct.good{color:#1e6b3f}.ot-pct.warn{color:#8a4b00}' +
+    '.ot-hint{background:#d3e4fa;color:#164a87}' +
+    'html.qmc-dark .ot-OT{background:#4cc17e;color:#06210f}html.qmc-dark .ot-LATE{background:#4d3410;color:#ffc774}' +
+    'html.qmc-dark .ot-MISS{background:#4a2523;color:#ffb3aa}' +
+    'html.qmc-dark .ot-UNK{background:repeating-linear-gradient(135deg,#2b3134 0 4px,#394147 4px 6px);color:#b4c0c6}' +
+    'html.qmc-dark .ot-XOT{background:#22446b;color:#b9d5f7}html.qmc-dark .ot-XLATE{box-shadow:inset 0 0 0 1.5px #6d98cc;color:#b9d5f7}' +
+    'html.qmc-dark .ot-OFF{background:#262a2c;color:#9aa3a8}html.qmc-dark .ot-sched{background:#ffffff14}' +
+    'html.qmc-dark .ot-pct.good{color:#6fd39a}html.qmc-dark .ot-pct.warn{color:#f2b66a}' +
+    'html.qmc-dark .ot-hint{background:#22446b;color:#b9d5f7}';
   (function injectCss() {
     var s = document.createElement('style');
     s.id = 'ontimeStyle';
     s.textContent = CSS;
     document.head.appendChild(s);
+    var pal = document.createElement('style');
+    pal.id = 'ontimePalette';
+    pal.setAttribute('data-no-remap', '');
+    pal.textContent = PALETTE;
+    document.head.appendChild(pal);
   })();
 
   window.QmcOntime = { open: open, close: close };
