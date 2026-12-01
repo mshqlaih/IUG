@@ -1588,6 +1588,37 @@ function getLinesBetween(obj1, obj2) {
     return lines;
 }
 
+/* 📏 (2026-12-01) تسميعٌ بهذا العدد من الصفحات فأكثر في يومٍ يُسأل عنه قبل
+   الحفظ — في نموذج النشاط هنا وفي row_entry.js (نظير kTasmeeDayPagesWarn في
+   Flutter). كان نموذج النشاط بلا سؤال: «الشرح 8 ← الأعراف 1» (آيةٌ خاطئة) =
+   381 صفحة رفعت حلقةً إلى المرتبة الثانية في ملخّص مركزها. يُسأل ولا يُمنع،
+   ونصّه يذكر المدى فتظهر الآية الخاطئة. */
+var BIG_TASMEE_PAGES = 20;
+
+function tasmeeRangeText(fromId, toId) {
+    const R = (typeof AYAH_REVERSE !== 'undefined') ? AYAH_REVERSE : {};
+    const f = String(R[fromId] || '').trim(), t = String(R[toId] || '').trim();
+    if (!f || !t) return '';
+    return f === t ? f : f + ' ← ' + t;
+}
+
+/* pages: المقدار محسوبًا كالسيرفر (calculateExactProgress / amountOf) */
+async function confirmBigTasmee(pages, fromId, toId) {
+    const n = Number(pages) || 0;
+    if (n < BIG_TASMEE_PAGES) return true;
+    const range = tasmeeRangeText(fromId, toId);
+    return !!(await showConfirm({
+        title: 'تسميعٌ كبير في يومٍ واحد',
+        message: 'سجّلتَ نحو ' + Math.round(n) + ' صفحة تسميع في يومٍ واحد' +
+                 (range ? ':\n' + range : '.') + '\n\n' +
+                 'تأكّد أوّلًا من الآيتين: آيةٌ خاطئة تصنع مئات الصفحات.\n' +
+                 'والتسميع للحفظ الجديد وحده. فإن كان قراءةً لما حُفظ من قبل فاختر له «مراجعة» أو «سرد».',
+        confirmText: 'هو حفظٌ جديد، احفظ',
+        cancelText: 'رجوع للتعديل',
+        icon: '📏',
+    }));
+}
+
 // 6. حفظ النشاط
 async function saveActivity() {
 
@@ -1636,6 +1667,9 @@ async function saveActivity() {
    if ((type === 7 || type === 6) && (!partFrom || !partTo)) {
     return showAlert("يجب إدخال الجزء من وإلى");
 }
+
+    // 📏 تسميعٌ بجزءٍ فأكثر في يوم ⇒ يُسأل (كأندرويد وrow_entry)، ولا يُمنع
+    if (type === 1 && !(await confirmBigTasmee(prog, fromRange, toRange))) return;
 
     const record = buildActivityRecord({
         teacher, teacherName, student, type,

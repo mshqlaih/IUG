@@ -17,7 +17,6 @@
     var _st = null;
     var TYPE_REC = 1, TYPE_REV = 2, TYPE_SARD = 7;
     var NAMES_K = ['الأول', 'الثاني', 'الثالث'];
-    var BIG_TASMEE_PAGES = 20;   // كـkTasmeeDayPagesWarn في Flutter
 
     // ── أدوات المصحف ────────────────────────────────────────────────
     function ayah(id) { return id ? ayahById(Number(id)) : null; }
@@ -448,23 +447,13 @@
         }
         if (bad) { paint(); return; }
 
-        // 📏 تسميعٌ بجزءٍ فأكثر في يوم ⇒ يُسأل (كأندرويد)، ولا يُمنع
+        // 📏 تسميعٌ بجزءٍ فأكثر في يوم ⇒ يُسأل (كأندرويد)، ولا يُمنع. السؤال
+        //    والحدّ في app.js (confirmBigTasmee)؛ والمقدار amountOf (العكسيّ
+        //    كالسيرفر) لا فرق الصفحتين
         for (var i = 0; i < st.list.length; i++) {
             var e = st.list[i];
             if (e.type !== TYPE_REC) continue;
-            var f = ayah(e.from), t = ayah(e.to);
-            var pages = (f && t) ? Math.abs(t.p - f.p) + 1 : 0;
-            if (pages >= BIG_TASMEE_PAGES) {
-                var ok = await showConfirm({
-                    title: 'تسميعٌ كبير في يومٍ واحد',
-                    message: 'سجّلتَ نحو ' + pages + ' صفحة تسميع في يومٍ واحد.\n\n' +
-                             'التسميع للحفظ الجديد وحده. فإن كان قراءةً لما حُفظ من قبل فاختر له «مراجعة» أو «سرد».',
-                    confirmText: 'هو حفظٌ جديد، احفظ',
-                    cancelText: 'رجوع للتعديل',
-                    icon: activityIconHtml(TYPE_REC),
-                });
-                if (!ok) return;
-            }
+            if (!(await confirmBigTasmee(amountOf(e.from, e.to), e.from, e.to))) return;
         }
 
         var who = await getTeacherIdentity();
