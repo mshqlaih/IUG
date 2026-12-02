@@ -1602,14 +1602,76 @@ function tasmeeRangeText(fromId, toId) {
     return f === t ? f : f + ' ← ' + t;
 }
 
-/* pages: المقدار محسوبًا كالسيرفر (calculateExactProgress / amountOf) */
+/* 📖 (2026-12-02) حارس التسميع — نظير TasmeeGuard في Flutter: السيرفر يعرف
+   ما سُمّع قبل اليوم (org/student/tasmee-check، docs/tasmee_check/):
+   1) «سُمّعت من قبل»: أكثر من نصف المدى، وصفحةٌ فأكثر (TASMEE_COVERED_PAGES).
+   2) «تسميعٌ كبير» بالجديد لا الخام: «الحديد 24 ← قاف 14» بعد قاف والحديد
+      = 19 خامًا و0 جديدًا. بلا اتصال ⇒ الخام كما كان. رسالةٌ واحدة للسجلّ. */
+var TASMEE_COVERED_PAGES = 1;
+
+async function tasmeeCheck(student, fromId, toId, date, skipTag) {
+    try {
+        const q = 'org/student/tasmee-check?sid=' + encodeURIComponent(student) +
+                  '&from_tag=' + encodeURIComponent(fromId) +
+                  '&to_tag=' + encodeURIComponent(toId) +
+                  '&day=' + encodeURIComponent(String(date || '').slice(0, 10)) +
+                  (Number(skipTag) > 0 ? '&skip_tag=' + encodeURIComponent(skipTag) : '');
+        const r = await QMC.apiFetch(q, { timeoutMs: 5000 });
+        const d = await r.json().catch(() => null);
+        if (d && d.status === 'success') {
+            return { raw: Number(d.raw) || 0, fresh: Number(d.fresh) || 0,
+                     recent: Array.isArray(d.recent) ? d.recent : [] };
+        }
+    } catch (_) {}
+    return null;
+}
+
+function tasmeePagesText(v) {
+    const n = Math.round((Number(v) || 0) * 10) / 10;
+    return Number.isInteger(n) ? String(n) : n.toFixed(1);
+}
+
+/* pages: المقدار على الجهاز (calculateExactProgress / amountOf) — احتياطٌ بلا اتصال.
+   يعيد true للحفظ تسميعًا، false للرجوع. */
+async function tasmeeGuard(pages, fromId, toId, student, date, skipTag) {
+    const c = (student && fromId && toId)
+        ? await tasmeeCheck(student, fromId, toId, date, skipTag) : null;
+    const raw = c ? c.raw : (Number(pages) || 0);
+    const fresh = c ? c.fresh : raw;
+    const covered = Math.max(0, raw - fresh);
+    if (c && covered >= TASMEE_COVERED_PAGES && covered > raw / 2) {
+        const all = fresh < 0.1;
+        const range = tasmeeRangeText(fromId, toId);
+        const prev = c.recent.map(x => {
+            const d = String(x.date || '').split('-');
+            return '• ' + tasmeeRangeText(x.from, x.to) +
+                   (d.length === 3 ? ' · ' + d[2] + '-' + d[1] + '-' + d[0] : '');
+        }).join('\n');
+        return !!(await showConfirm({
+            title: all ? 'هذه الآيات سُمّعت من قبل' : 'أكثر هذه الآيات سُمّع من قبل',
+            message: (range ? range + '\n' : '') +
+                     (all ? 'سُمّعت كلّها' : 'سُمّع منها نحو ' + tasmeePagesText(covered) +
+                            ' صفحة من ' + tasmeePagesText(raw)) +
+                     ' في تسميعٍ سابق' + (prev ? ':\n' + prev : '.') + '\n\n' +
+                     'التسميع للحفظ الجديد وحده، فما أعاده الطالب اختر له «مراجعة» أو «سرد».' +
+                     (all ? '' : ' وإن حفظته تسميعًا فيُحسب له الجديد وحده (' +
+                                 tasmeePagesText(fresh) + ' صفحة).'),
+            confirmText: 'هو تسميع، احفظ',
+            cancelText: 'رجوع للتعديل',
+            icon: '📖',
+        }));
+    }
+    return confirmBigTasmee(fresh, fromId, toId);
+}
+
+/* pages: الجديد (من tasmeeGuard) */
 async function confirmBigTasmee(pages, fromId, toId) {
     const n = Number(pages) || 0;
     if (n < BIG_TASMEE_PAGES) return true;
     const range = tasmeeRangeText(fromId, toId);
     return !!(await showConfirm({
         title: 'تسميعٌ كبير في يومٍ واحد',
-        message: 'سجّلتَ نحو ' + Math.round(n) + ' صفحة تسميع في يومٍ واحد' +
+        message: 'سجّلتَ نحو ' + Math.round(n) + ' صفحة حفظٍ جديد في يومٍ واحد' +
                  (range ? ':\n' + range : '.') + '\n\n' +
                  'تأكّد أوّلًا من الآيتين: آيةٌ خاطئة تصنع مئات الصفحات.\n' +
                  'والتسميع للحفظ الجديد وحده. فإن كان قراءةً لما حُفظ من قبل فاختر له «مراجعة» أو «سرد».',
@@ -1669,7 +1731,9 @@ async function saveActivity() {
 }
 
     // 📏 تسميعٌ بجزءٍ فأكثر في يوم ⇒ يُسأل (كأندرويد وrow_entry)، ولا يُمنع
-    if (type === 1 && !(await confirmBigTasmee(prog, fromRange, toRange))) return;
+    //    📖 (12-02) ومعه «سُمّعت من قبل» — tasmeeGuard (الجديد لا الخام)
+    if (type === 1 && !(await tasmeeGuard(prog, fromRange, toRange, student, onlyDate,
+                                           _editingRecordId ? _editingTagNo : 0))) return;
 
     const record = buildActivityRecord({
         teacher, teacherName, student, type,

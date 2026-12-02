@@ -447,13 +447,15 @@
         }
         if (bad) { paint(); return; }
 
-        // 📏 تسميعٌ بجزءٍ فأكثر في يوم ⇒ يُسأل (كأندرويد)، ولا يُمنع. السؤال
-        //    والحدّ في app.js (confirmBigTasmee)؛ والمقدار amountOf (العكسيّ
-        //    كالسيرفر) لا فرق الصفحتين
+        // 📏 تسميعٌ بجزءٍ فأكثر في يوم، و📖 (12-02) ما سُمّع من قبل ⇒ يُسأل
+        //    (كأندرويد)، ولا يُمنع. السؤال والحدّ في app.js (tasmeeGuard)؛
+        //    الجديد من السيرفر، وبلا اتصال amountOf (العكسيّ كالسيرفر)
+        var day = st.editing ? st.date : actDay();
         for (var i = 0; i < st.list.length; i++) {
             var e = st.list[i];
             if (e.type !== TYPE_REC) continue;
-            if (!(await confirmBigTasmee(amountOf(e.from, e.to), e.from, e.to))) return;
+            if (!(await tasmeeGuard(amountOf(e.from, e.to), e.from, e.to, st.student, day,
+                                    st.editing ? st.tagNo : 0))) return;
         }
 
         var who = await getTeacherIdentity();
