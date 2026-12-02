@@ -32,6 +32,23 @@
   }
   function saveMode(m) { try { localStorage.setItem('activity_share_mode', m); } catch (_) {} }
 
+  /* 🏇 عدد «فرسان اليوم» في البطاقة (3–6) يختاره المعلّم — نظير lastKnightsCount
+     في activity_share.dart (2026-12-02) */
+  var KNIGHTS_MIN = 3, KNIGHTS_MAX = 6;
+  function lastKnights() {
+    try {
+      var v = parseInt(localStorage.getItem('activity_knights_count'), 10);
+      return v >= KNIGHTS_MIN && v <= KNIGHTS_MAX ? v : KNIGHTS_MIN;
+    } catch (_) { return KNIGHTS_MIN; }
+  }
+  function saveKnights(n) { try { localStorage.setItem('activity_knights_count', String(n)); } catch (_) {} }
+  /* رتبٌ بالتعادل لقائمةٍ تنازليّة: [43,43,13] ⇒ [1,1,3] (tieRanks) */
+  function tieRanks(vals) {
+    var out = [];
+    vals.forEach(function (v, i) { out.push(i > 0 && v === vals[i - 1] ? out[i - 1] : i + 1); });
+    return out;
+  }
+
   // ── البيانات ──
   function typeOf(r) { return Number(r.type); }
   function isAbsent(t) { return t === 4 || t === 5; }
@@ -123,7 +140,7 @@
   }
 
   /* الأرقام بالطالب لا بالصفّ (DayStats.of) */
-  function stats(d) {
+  function stats(d, knights) {
     var present = {}, excused = {}, unexcused = {}, silent = {}, other = {};
     d.acts.forEach(function (a) { if (!isAbsent(typeOf(a))) present[a.student] = 1; });
     d.acts.forEach(function (a) { if (!present[a.student] && typeOf(a) === 4) excused[a.student] = 1; });
@@ -149,7 +166,7 @@
     });
     var top = Object.keys(per).map(function (k) { return per[k]; }).filter(function (x) { return x.p > 0; })
       .sort(function (a, b) { return (b.p - a.p) || ((a.g == null ? 9 : a.g) - (b.g == null ? 9 : b.g)); })
-      .slice(0, 3).map(function (x) { return { name: studentName(x.r), pages: x.p }; });
+      .slice(0, knights || KNIGHTS_MIN).map(function (x) { return { name: studentName(x.r), pages: x.p }; });
     var exams = d.acts.filter(function (a) { return isPart(typeOf(a)); })
       .sort(function (a, b) { return (parseFloat(b.mark) || 0) - (parseFloat(a.mark) || 0); });
     var P = Object.keys(present).length, E = Object.keys(excused).length, U = Object.keys(unexcused).length;
@@ -371,10 +388,11 @@
     } catch (_) {}
   }
 
-  function paintHeader(ctx, d, org) {
+  function paintHeader(ctx, d, org, h) {
     var m = 24;
+    h = h || H;
     ctx.fillStyle = C.paper;
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(0, 0, W, h);
     var g = ctx.createLinearGradient(W, 0, 0, 214);
     g.addColorStop(0, C.green); g.addColorStop(1, C.green2);
     ctx.fillStyle = g;
@@ -382,7 +400,7 @@
     ctx.beginPath();
     ctx.moveTo(0, 196);
     ctx.quadraticCurveTo(W / 2, 236, W, 196);
-    ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath();
+    ctx.lineTo(W, h); ctx.lineTo(0, h); ctx.closePath();
     ctx.fillStyle = C.paper;
     ctx.fill();
 
@@ -440,24 +458,29 @@
     return y + 26;
   }
 
-  function knightRow(ctx, y, i, name, pages) {
-    var m = 24, rh = 36, medals = ['#C9A03F', '#9AA5A8', '#B07A4C'];
-    rrect(ctx, m, y, W - m * 2, rh, 10); ctx.fillStyle = C.soft; ctx.fill();
-    var mx = W - m - 22, my = y + rh / 2;
-    ctx.beginPath(); ctx.arc(mx, my, 13, 0, Math.PI * 2); ctx.fillStyle = medals[i % 3]; ctx.fill();
-    textC(ctx, String(i + 1), mx, my - 9, 14, '#fff', true, 'ltr');
-    var pt = fmtPages(pages) + ' ص';
-    ctx.font = font(15, true);
+  /* صفّ فارس: rank رتبته بالتعادل (الأوسمة للرتب 1–3 وما بعدها دائرةٌ هادئة)،
+     compact صفٌّ أصغر للرابع فما بعده كي تتّسع البطاقة */
+  function knightRow(ctx, y, rank, name, pages, compact) {
+    var m = 24, rh = compact ? 28 : 36, medals = ['#C9A03F', '#9AA5A8', '#B07A4C'];
+    var medal = rank >= 1 && rank <= 3;
+    rrect(ctx, m, y, W - m * 2, rh, compact ? 8 : 10); ctx.fillStyle = C.soft; ctx.fill();
+    var mx = W - m - 22, my = y + rh / 2, ns = compact ? 12.5 : 14;
+    ctx.beginPath(); ctx.arc(mx, my, compact ? 11 : 13, 0, Math.PI * 2); ctx.fillStyle = medal ? medals[rank - 1] : C.tile; ctx.fill();
+    textC(ctx, String(rank), mx, my - ns * 0.64, ns, medal ? '#fff' : C.muted, true, 'ltr');
+    var pt = fmtPages(pages) + ' ص', ps = compact ? 13.5 : 15, fs = compact ? 14.5 : 16;
+    ctx.font = font(ps, true);
     var pw = ctx.measureText(pt).width;
     ctx.direction = 'rtl'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = C.green;
-    ctx.fillText(pt, m + 14, y + (rh - 19) / 2);
-    textR(ctx, name, W - m - 44, y + (rh - 21) / 2, 16, C.ink, true, null, W - m * 2 - 44 - pw - 30);
-    return y + rh + 6;
+    ctx.fillText(pt, m + 14, y + (rh - ps * 1.27) / 2);
+    textR(ctx, name, W - m - 44, y + (rh - fs * 1.31) / 2, fs, C.ink, true, null, W - m * 2 - 44 - pw - 30);
+    return y + rh + (compact ? 5 : 6);
   }
 
-  function paintCard(ctx, d, s, org) {
+  /* يرسم البطاقة بارتفاع h ⇒ y أسفل آخر ما رُسم فوق التذييل */
+  function paintCard(ctx, d, s, org, h) {
     var m = 24;
-    paintHeader(ctx, d, org);
+    h = h || H;
+    paintHeader(ctx, d, org, h);
     var tiles = [
       [String(s.present), '/' + s.total, 'الحضور'],
       s.review > 0 ? [fmtPages(s.pages), ' +' + fmtPages(s.review), 'تسميع + مراجعة'] : [fmtPages(s.pages), null, 'صفحة تسميع'],
@@ -467,7 +490,8 @@
     var y = paintTiles(ctx, tiles) + 18;
     if (s.top.length) {
       y = head(ctx, y, 'فرسان اليوم');
-      s.top.forEach(function (t, i) { y = knightRow(ctx, y, i, t.name, t.pages); });
+      var ranks = tieRanks(s.top.map(function (t) { return t.pages; }));
+      s.top.forEach(function (t, i) { y = knightRow(ctx, y, ranks[i], t.name, t.pages, i >= 3); });
       y += 12;
     }
     if (s.exams.length) {
@@ -507,24 +531,37 @@
       textR(ctx, c[0], cx - 13, y + 7, 14, c[2], true);
       cx -= w + 8;
     });
+    y += 30;
     // التذييل
-    var fy = H - 74;
+    var fy = h - 74;
     ctx.beginPath(); ctx.moveTo(m, fy); ctx.lineTo(W - m, fy); ctx.strokeStyle = '#E6E1D5'; ctx.lineWidth = 1; ctx.stroke();
     textR(ctx, '«خيرُكم مَن تعلَّم القرآنَ وعلَّمه»', W - m, fy + 10, 17, C.green, true, AMIRI);
     textR(ctx, APP_NAME, W - m, fy + 42, 12.5, C.muted);
+    return y;
   }
 
-  async function buildCards(days) {
+  /* الارتفاع: 4:5 ما اتّسع، وإلا تطول البطاقة ولا يركب التذييلَ شيء
+     (circleCardHeight في Flutter — تمريرةٌ على لوحٍ مهمَل) */
+  function cardHeight(d, s, org) {
+    var cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    var end = paintCard(cv.getContext('2d'), d, s, org, H);
+    return Math.max(H, Math.ceil(end + 82));
+  }
+
+  async function buildCards(days, knights) {
     await fontsReady();
     var out = [];
     for (var i = 0; i < days.length; i++) {
       var d = days[i];
       var org = await orgOf(d);   // لكل حلقةٍ مؤسستها
+      var s = stats(d, knights || lastKnights());
+      var h = cardHeight(d, s, org);
       var cv = document.createElement('canvas');
-      cv.width = W * SCALE; cv.height = H * SCALE;
+      cv.width = W * SCALE; cv.height = h * SCALE;
       var ctx = cv.getContext('2d');
       ctx.scale(SCALE, SCALE);
-      paintCard(ctx, d, stats(d), org);
+      paintCard(ctx, d, s, org, h);
       var blob = await new Promise(function (res) { cv.toBlob(res, 'image/png'); });
       if (!blob) continue;
       var mm = String(d.date.getMonth() + 1).padStart(2, '0'), dd = String(d.date.getDate()).padStart(2, '0');
@@ -569,6 +606,7 @@
     var classic = typeof buildClassicReportText === 'function'
       ? await buildClassicReportText(Array.isArray(records) ? recs : null, day || null) : null;
     var mode = lastMode();
+    var knights = lastKnights();
     var cards = null, building = false;
 
     var o = overlay('<h4 class="modal-title"><i class="fas fa-share-nodes"></i> مشاركة النشاط</h4>' +
@@ -588,6 +626,13 @@
       }).join('');
       var prev = o.querySelector('#shPrev'), h = '';
       if (isCard()) {
+        // 🏇 كم طالبًا في «فرسان اليوم» (3 افتراضيًّا)
+        var kb = '';
+        for (var n = KNIGHTS_MIN; n <= KNIGHTS_MAX; n++) {
+          kb += '<button type="button" class="sh-kn' + (knights === n ? ' on' : '') + '" data-kn="' + n + '">' + n + '</button>';
+        }
+        h += '<div class="sh-knights"><span><i class="fas fa-trophy"></i> فرسان اليوم في البطاقة</span>' +
+          '<span class="sh-kns">' + kb + '</span></div>';
         if (building || !cards) h += '<div class="sh-wait"><i class="fas fa-spinner fa-spin"></i> جارٍ رسم البطاقة…</div>';
         else if (!cards.length) h += '<div class="sh-wait">تعذّر رسم البطاقة على هذا المتصفح</div>';
         else h += '<div class="sh-cards">' + cards.map(function (c) { return '<img src="' + c.url + '" alt="">'; }).join('') + '</div>';
@@ -608,7 +653,7 @@
     async function ensureCards() {
       if (cards || building) return;
       building = true; draw();
-      try { cards = await buildCards(days); } catch (e) { console.warn('share card:', e); cards = []; }
+      try { cards = await buildCards(days, knights); } catch (e) { console.warn('share card:', e); cards = []; }
       building = false;
       if (document.body.contains(o)) draw();
     }
@@ -644,6 +689,12 @@
       var b = ev.target.closest('button');
       if (!b || b.disabled) return;
       if (b.dataset.mode) { mode = b.dataset.mode; saveMode(mode); draw(); if (isCard()) ensureCards(); }
+      else if (b.dataset.kn) {
+        var n = parseInt(b.dataset.kn, 10);
+        if (n === knights || building) return;
+        knights = n; saveKnights(n);
+        cleanup(); cards = null; ensureCards();   // تُعاد البطاقة بالعدد الجديد
+      }
       else if (b.dataset.sh === 'close') close();
       else if (b.dataset.sh === 'copy') copyText(textFor());
       else if (b.dataset.sh === 'save') save();
@@ -670,6 +721,12 @@
       '.sh-mode{background:#fff;color:#334155;border:1px solid #cbd5e1;border-radius:12px;padding:9px 8px;font:inherit;font-size:13px;cursor:pointer;text-align:start}' +
       '.sh-mode.on{background:var(--primary-wash,#e8f0fe);color:var(--primary-dark,#0d47a1);border-color:var(--primary);font-weight:600}' +
       '.sh-mode:disabled{opacity:.45}' +
+      '.sh-knights{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;font-size:13px;color:#334155}' +
+      '.sh-knights i{color:var(--primary)}' +
+      '.sh-kns{display:inline-flex;border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;flex-shrink:0}' +
+      '.sh-kn{background:#fff;color:#334155;border:0;border-inline-start:1px solid #cbd5e1;min-width:38px;padding:6px 0;font:inherit;font-size:14px;cursor:pointer}' +
+      '.sh-kn:first-child{border-inline-start:0}' +
+      '.sh-kn.on{background:var(--primary-wash,#e8f0fe);color:var(--primary-dark,#0d47a1);font-weight:700}' +
       '.sh-cards{display:flex;flex-direction:column;gap:8px;align-items:center}' +
       '.sh-cards img{width:100%;max-width:320px;border-radius:12px;box-shadow:0 2px 8px #0002}' +
       '.sh-wait{text-align:center;color:#6b7280;padding:24px}' +
