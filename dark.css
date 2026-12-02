@@ -58,6 +58,7 @@ html.qmc-dark .app-about-update { color: rgba(255, 255, 255, .72); }
 /* ===== شريط التبويب ===== */
 html.qmc-dark .tabs-header {
   background: rgba(27, 34, 43, .9);
+  background: var(--dk-bar, rgba(27, 34, 43, .9));   /* الليليّ المصبوغ: سطحه (appearance.js) */
   border-color: rgba(255, 255, 255, .06);
   box-shadow: 0 10px 30px -10px rgba(0, 0, 0, .8), 0 1px 0 rgba(255, 255, 255, .05) inset;
 }
@@ -84,13 +85,13 @@ html.qmc-dark .modal-box::before { background: #3a4554; }
 html.qmc-dark input,
 html.qmc-dark select,
 html.qmc-dark textarea {
-  background: #141a22;
-  border-color: #313c4b;
+  background: var(--dk-field, #141a22);
+  border-color: var(--dk-field-line, #313c4b);
   color: var(--dk-text);
 }
 html.qmc-dark input:focus,
 html.qmc-dark select:focus,
-html.qmc-dark textarea:focus { background: #10161d; border-color: var(--primary); }
+html.qmc-dark textarea:focus { background: var(--dk-field-focus, #10161d); border-color: var(--primary); }
 html.qmc-dark input::placeholder,
 html.qmc-dark textarea::placeholder { color: #6d7888; }
 /* أيقونة التقويم في حقل التاريخ تتبع color-scheme */

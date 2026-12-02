@@ -33,7 +33,29 @@
     { id: 'green',   label: 'أخضر',    p: '#2e7d32', d: '#1b5e20', w: '#e8f5e9', l: '#c8e6c9' },
     { id: 'navy',    label: 'كحليّ',   p: '#303f9f', d: '#1a237e', w: '#e8eaf6', l: '#c5cae9' },
     { id: 'brown',   label: 'بنّيّ',   p: '#6d4c41', d: '#3e2723', w: '#efebe9', l: '#d7ccc8' },
-    { id: 'purple',  label: 'بنفسجيّ', p: '#5e35b1', d: '#311b92', w: '#ede7f6', l: '#d1c4e9' }
+    { id: 'purple',  label: 'بنفسجيّ', p: '#5e35b1', d: '#311b92', w: '#ede7f6', l: '#d1c4e9' },
+    // 🟢🔵 (2026-12-02) الزمرّديّ والصفا — نظير Emerald/Safa في app_appearance.dart
+    //   (الأرقام من TintPalette هناك؛ أيّ تغييرٍ في لوحتها يُنقل هنا).
+    //   page = أرضية النهاريّ · gold = ذهبيّ الزخرفة. وnight للّيليّ الدائم:
+    //   أسطحٌ مصبوغة بلون الثيم لا الرماديّ المزرقّ، و`hue` صبغة المحوّل للمحايد.
+    { id: 'emerald', label: 'زمرّديّ', p: '#13604c', d: '#0d4d3e', w: '#e6f2ee', l: '#c1dfd5',
+      page: '#f2f6f4', gold: '#b08a34' },
+    { id: 'emerald_night', label: 'زمرّديّ ليليّ', p: '#13604c', d: '#0d4d3e', w: '#e6f2ee', l: '#c1dfd5',
+      page: '#f2f6f4', gold: '#b08a34', alwaysDark: true,
+      night: { page: '#0b3b30', surface: '#114a3c', raised: '#155244', line: '#2b5f51',
+               text: '#e9f3ef', muted: '#b3cec4', field: '#0e4336', inkFill: '#082f26',
+               gold: '#d4b062', goldSoft: '#4a3b17', goldLine: '#8a7034',
+               primary: '#8fe0c0', primaryDark: '#cff3e4', wash: '#1f5e4d', line2: '#2b5f51',
+               hue: 162 } },
+    { id: 'safa', label: 'الصفا', p: '#2a5fa0', d: '#1e4a82', w: '#e8eff8', l: '#c6d6ec',
+      page: '#f7f4ec', gold: '#c29a45' },
+    { id: 'safa_night', label: 'الصفا ليليّ', p: '#2a5fa0', d: '#1e4a82', w: '#e8eff8', l: '#c6d6ec',
+      page: '#f7f4ec', gold: '#c29a45', alwaysDark: true,
+      night: { page: '#0f1e33', surface: '#162a48', raised: '#1a3050', line: '#2c4469',
+               text: '#e8eef6', muted: '#b3c2d6', field: '#132540', inkFill: '#0a1626',
+               gold: '#d4af5a', goldSoft: '#4a3b17', goldLine: '#8a7034',
+               primary: '#8db4e6', primaryDark: '#d6e6fa', wash: '#1f3f6a', line2: '#2c4469',
+               hue: 215 } }
   ];
   var MODES = [
     { id: 'light',  label: 'نهاريّ',     icon: 'fa-sun' },
@@ -67,7 +89,10 @@
   var state = load();
   var media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
+  function curPreset() { return find(PRESETS, state.theme) || PRESETS[0]; }
+
   function isDark() {
+    if (curPreset().alwaysDark) return true;   // الليليّ الدائم (كـalwaysDark في أندرويد)
     if (state.mode === 'dark') return true;
     if (state.mode === 'system') return !!(media && media.matches);
     return false;
@@ -119,15 +144,53 @@
 
   // رموز الثيم في وضعٍ ما: ليليًّا مشتقّةٌ من لونه، ونهاريًّا كما هي
   function tokensOf(p, dark) {
+    if (dark && p.night) {
+      var n = p.night;
+      return { '--primary': n.primary, '--primary-dark': n.primaryDark,
+               '--primary-wash': n.wash, '--primary-line': n.line2 };
+    }
     return dark
       ? { '--primary': mix(p.p, '#ffffff', 0.32), '--primary-dark': mix(p.p, '#ffffff', 0.62),
           '--primary-wash': mix(p.p, DARK_SURFACE, 0.78), '--primary-line': mix(p.p, DARK_SURFACE, 0.55) }
       : { '--primary': p.p, '--primary-dark': p.d, '--primary-wash': p.w, '--primary-line': p.l };
   }
 
+  // رموز الأسطح التي يغيّرها ثيمٌ بهويّة (أرضية النهاريّ، وأسطح الليليّ المصبوغ).
+  // مضمّنةٌ على <html> فتغلب :root في safwa.css وhtml.qmc-dark في dark.css —
+  // ولذا تُمحى كلّها أوّلًا ثم يُكتب ما يخصّ الوضع الحاليّ وحده.
+  var SURFACE_KEYS = ['--page', '--gold', '--gold-soft', '--gold-line', '--ink-fill',
+    '--dk-page', '--dk-surface', '--dk-raised', '--dk-line', '--dk-text', '--dk-muted',
+    '--dk-field', '--dk-field-line', '--dk-field-focus', '--dk-bar', 'background-color'];
+
+  function setSurfaces(root, p, dark) {
+    SURFACE_KEYS.forEach(function (k) { root.style.removeProperty(k); });
+    if (dark && p.night) {
+      var n = p.night;
+      root.style.setProperty('--dk-page', n.page);
+      root.style.setProperty('--dk-surface', n.surface);
+      root.style.setProperty('--dk-raised', n.raised);
+      root.style.setProperty('--dk-line', n.line);
+      root.style.setProperty('--dk-text', n.text);
+      root.style.setProperty('--dk-muted', n.muted);
+      root.style.setProperty('--dk-field', n.field);
+      root.style.setProperty('--dk-field-line', n.line);
+      root.style.setProperty('--dk-field-focus', n.page);
+      root.style.setProperty('--dk-bar', n.surface);
+      root.style.setProperty('--ink-fill', n.inkFill);
+      root.style.setProperty('--gold', n.gold);
+      root.style.setProperty('--gold-soft', n.goldSoft);
+      root.style.setProperty('--gold-line', n.goldLine);
+      root.style.setProperty('background-color', n.page);   // ما يظهر عند السحب خارج الصفحة
+    } else if (!dark) {
+      if (p.page) root.style.setProperty('--page', p.page);
+      if (p.gold) root.style.setProperty('--gold', p.gold);
+    }
+  }
+
   function setTokens(root, p, dark) {
     var t = tokensOf(p, dark);
     Object.keys(t).forEach(function (k) { root.style.setProperty(k, t[k]); });
+    setSurfaces(root, p, dark);
     // التعبئة ذات النصّ الأبيض: لونا الثيم الأصليّان في الوضعين
     root.style.setProperty('--primary-fill', p.p);
     root.style.setProperty('--primary-fill-2', p.d);
@@ -150,6 +213,8 @@
     // ⚠️ ما أنتجه المحوّل لا يُحوَّل ثانيةً، وعنصرٌ نمطُه كما كتبناه لا يُعاد:
     //    متغيّرٌ لونيّ مُعتَم يُقرأ في المرور التالي «نصًّا» فيُفتَّح — حلقةٌ لا تنتهي
     var produced = new Set(), lastAttr = new WeakMap();
+    // الأبيض والرماديّ ⇒ سطحٌ بهذه الصبغة: أزرق رماديّ، أو صبغة الليليّ المصبوغ
+    var neutralH = 215, neutralS = 0.2;
     var PROPS = /^(color|background-color|background-image|border-(top|right|bottom|left)-color|outline-color|fill|stroke|text-decoration-color|caret-color|column-rule-color)$/;
     var SKIP_HREF = /dark\.css|fontawesome|all\.min\.css|eruda/;
 
@@ -181,7 +246,7 @@
       }
       if (l <= 0.45) return null;                                // داكنٌ أو تعبئةٌ مشبعة: يبقى
       var neutral = s < 0.08;
-      var h2 = neutral ? 215 : h, s2 = neutral ? 0.2 : Math.min(s, 0.5);
+      var h2 = neutral ? neutralH : h, s2 = neutral ? neutralS : Math.min(s, 0.5);
       var l2 = kind === 'line' ? 0.2 + (1 - l) * 0.55 : 0.135 + (1 - l) * 0.55;
       return fmt(toRgb(h2, s2, l2), a);
     }
@@ -363,7 +428,16 @@
       [].forEach.call(document.querySelectorAll('[data-ls]'), function (e) { e.removeAttribute('data-ls'); });
     }
 
-    return { enable: enable, disable: disable, isOn: function () { return on; } };
+    // تغيّرت الصبغة والمحوّل يعمل ⇒ يُعكس كلّه ويُعاد بالصبغة الجديدة
+    function setNeutral(h, s) {
+      if (h === neutralH && s === neutralS) return;
+      var was = on;
+      if (was) disable();
+      neutralH = h; neutralS = s;
+      if (was) enable();
+    }
+
+    return { enable: enable, disable: disable, setNeutral: setNeutral, isOn: function () { return on; } };
   })();
 
   /** onclone لـhtml2canvas: نسخة التصدير فاتحةٌ دائمًا — الصنف والرموز، ونصوص
@@ -373,7 +447,7 @@
       var r = doc && doc.documentElement;
       if (!r) return;
       r.classList.remove('qmc-dark');
-      setTokens(r, find(PRESETS, state.theme) || PRESETS[0], false);
+      setTokens(r, curPreset(), false);
       r.style.colorScheme = 'light';
       var src = document.querySelectorAll('style'), dst = doc.querySelectorAll('style');
       if (src.length === dst.length) {
@@ -387,12 +461,13 @@
   function apply() {
     injectCss();
     var root = document.documentElement;
-    var p = find(PRESETS, state.theme) || PRESETS[0];
+    var p = curPreset();
     var dark = isDark();
     setTokens(root, p, dark);
 
     root.classList.toggle('qmc-dark', dark);
     root.style.colorScheme = dark ? 'dark' : '';
+    if (p.night) Remap.setNeutral(p.night.hue, 0.45); else Remap.setNeutral(215, 0.2);
     if (dark) Remap.enable(); else Remap.disable();
 
     var sc = find(SCALES, state.font_scale);
@@ -412,7 +487,7 @@
           : '');
 
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', dark ? '#0f141b' : p.p);
+    if (meta) meta.setAttribute('content', dark ? (p.night ? p.night.page : '#0f141b') : p.p);
   }
 
   if (media) {
@@ -494,20 +569,28 @@
   function render() {
     var box = document.getElementById('appearanceBody');
     if (!box) return;
-    var curTheme = (find(PRESETS, state.theme) || PRESETS[0]).id;
-    var curMode = (find(MODES, state.mode) || MODES[0]).id;
+    var cp = curPreset();
+    var curTheme = cp.id;
+    var curMode = cp.alwaysDark ? 'dark' : (find(MODES, state.mode) || MODES[0]).id;
     var curScale = (find(SCALES, state.font_scale) || SCALES[1]).id;
     var h = '';
     h += '<div class="ap-label">لون التطبيق</div>';
     h += '<p class="ap-hint">يتغيّر لون الأزرار والعناوين. ألوان النتائج تبقى كما هي.</p><div class="ap-row">';
     PRESETS.forEach(function (p) {
       h += chip('ap-sw', p.id === curTheme, 'data-k="theme" data-v="' + p.id + '"',
-        '<i><b style="background:' + p.p + '"></b><b style="background:' + p.w + ';height:17px"></b></i>' + p.label);
+        // الليليّ الدائم يُرى بأرضيته هو، والشريط الذهبيّ الصغير تمييزه
+        '<i><b style="background:' + p.p + '"></b><b style="background:' +
+        (p.night ? p.night.page : (p.page || p.w)) + ';height:17px;position:relative">' +
+        (p.gold ? '<s style="position:absolute;left:12px;right:12px;top:6px;height:5px;border-radius:3px;background:' +
+          (p.night ? p.night.gold : p.gold) + '"></s>' : '') + '</b></i>' + p.label);
     });
     h += '</div><div class="ap-label">الوضع</div>';
-    h += '<p class="ap-hint">الليليّ أريح للعين في الظلام. «حسب الجهاز» يتبع إعداد جوالك.</p><div class="ap-row">';
+    h += '<p class="ap-hint">' + (cp.alwaysDark
+      ? '«' + cp.label + '» ليليٌّ دائمًا — اختر لونًا آخر لتغيير الوضع.'
+      : 'الليليّ أريح للعين في الظلام. «حسب الجهاز» يتبع إعداد جوالك.') + '</p><div class="ap-row">';
     MODES.forEach(function (m) {
-      h += chip('ap-chip', m.id === curMode, 'data-k="mode" data-v="' + m.id + '"',
+      h += chip('ap-chip', m.id === curMode,
+        'data-k="mode" data-v="' + m.id + '"' + (cp.alwaysDark ? ' disabled style="opacity:.55;cursor:default"' : ''),
         '<i class="fas ' + m.icon + '"></i> ' + m.label);
     });
     h += '</div><div class="ap-label">حجم الخطّ</div><div class="ap-row">';
@@ -525,7 +608,7 @@
 
   document.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('#appearanceBody [data-k]') : null;
-    if (b) set(b.getAttribute('data-k'), b.getAttribute('data-v'));
+    if (b && !b.disabled) set(b.getAttribute('data-k'), b.getAttribute('data-v'));
   });
   document.addEventListener('DOMContentLoaded', function () { apply(); render(); });
 
