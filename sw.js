@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quran-app-v2.73';
+const CACHE_NAME = 'quran-app-v2.74';
 
 // كود التطبيق: يتغيّر مع كل تحديث ⇒ الشبكة أولاً حتى يصل الجديد فوراً
 // ✅ exam.html (الاختبار الإلكتروني): مخزَّنةٌ مع الصفحات كي تفتح بلا شبكة بعد
@@ -30,16 +30,18 @@ const CACHE_NAME = 'quran-app-v2.73';
 // ✅ row_entry.js (2026-11-18): الرصد في صفّ الطالب — تسميع/مراجعة/سرد بلا لوحة
 // ✅ reports.js (2026-11-20): تقارير الحلقة كما في Flutter (sv/placement · sv/recitationReport ·
 //    sv/monthlyReport · sv/report/students · sv/report/exams-summary)
+// ✅ exams_done.js (2026-12-02): الاختبارات المنجزة لمعلّم الحلقة (sv/exams/done ·
+//    sv/certificate/view · sv/exams/done/photo) + بطاقة التهنئة ولوحة الناجحين
 const SHELL_FILES = ['index.html', 'login.html', 'exam.html', 'exam_cq.js', 'app.js', 'api.js', 'courses.js',
                      'course_roles.js', 'course_extras.js', 'mushaf.js', 'inbox.js', 'appearance.js', 'help.js',
                      'account.js', 'claims.js', 'schedule.js', 'harvest.js', 'ontime.js', 'adm_record.js', 'welcome.js',
                      'teacher_day.js', 'status_req.js', 'share_card.js', 'partial_days.js', 'row_entry.js',
-                     'reports.js', 'adhkar.js', 'insight_share.js', 'app.css', 'safwa.css', 'shell.css', 'dark.css'];
+                     'reports.js', 'exams_done.js', 'adhkar.js', 'insight_share.js', 'app.css', 'safwa.css', 'shell.css', 'dark.css'];
 const SHELL = ['./', './index.html', './login.html', './exam.html', './exam_cq.js', './app.css', './safwa.css', './shell.css', './dark.css', './app.js', './api.js',
                './courses.js', './course_roles.js', './course_extras.js', './mushaf.js', './inbox.js',
                './appearance.js', './help.js', './account.js', './claims.js', './schedule.js', './harvest.js', './ontime.js', './adm_record.js', './welcome.js',
                './teacher_day.js', './status_req.js', './share_card.js', './partial_days.js', './row_entry.js',
-               './reports.js', './adhkar.js', './insight_share.js'];
+               './reports.js', './exams_done.js', './adhkar.js', './insight_share.js'];
 
 // ثابت لا يتغيّر عملياً ⇒ الكاش أولاً (أسرع وأخفّ على الشبكة)
 // Font Awesome محلي وضروري: بدونه تتحوّل كل الأيقونات إلى مربّعات دون اتصال.

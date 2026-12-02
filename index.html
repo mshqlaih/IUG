@@ -1001,6 +1001,10 @@
                     <button type="button" id="moreReport" onclick="openActivityReport()">
                         <span class="more-ic"><i class="fas fa-chart-simple"></i></span>
                         <span class="more-t"><b>تقرير الأنشطة</b><small>Excel · PDF · مشاركة</small></span><i class="fas fa-chevron-left more-go"></i></button>
+                    <!-- 🏁 (2026-12-02) الاختبارات المنجزة — exams_done.js (sv/exams/done) -->
+                    <button type="button" id="moreExamsDone" style="display:none" onclick="openExamsDone()">
+                        <span class="more-ic"><i class="fas fa-award"></i></span>
+                        <span class="more-t"><b>الاختبارات المنجزة</b><small>الأسبوع · الشهر · الفصل — من نجح ومن يُعاد، والشهادات والتهنئة</small></span><i class="fas fa-chevron-left more-go"></i></button>
                     <!-- 📊 تقارير الحلقة كما في Flutter — renderMoreMenu يُظهرها لمن مُنح منها شيئًا -->
                     <button type="button" id="moreCircleReports" style="display:none" onclick="openCircleReports()">
                         <span class="more-ic"><i class="fas fa-file-lines"></i></span>
@@ -1506,6 +1510,8 @@
     <script src="row_entry.js"></script>
     <!-- 📊 تقارير الحلقة: التسكين والحضور والشهري والملخّص والكشف والاختبارات (بعد app.js: _circlesCache وhasCapability وcrDeliverFile) -->
     <script src="reports.js"></script>
+    <!-- 🏁 الاختبارات المنجزة لمعلّم الحلقة (بعد app.js: scopeChoices وcurrentCircleScope وcrDeliverFile؛ وبعد share_card.js: QmcShareCard.orgOf) -->
+    <script src="exams_done.js"></script>
     <!-- 📿 أذكار الصباح والمساء + 🕌 الجمعة (قبل welcome.js: يرسم في الرئيسية؛ بعد mushaf.js: openMushafAt) -->
     <script src="adhkar.js"></script>
     <script src="insight_share.js"></script>

@@ -559,6 +559,8 @@ function renderMoreMenu() {
     // 📊 تقارير الحلقة (reports.js): حلقةٌ على الجهاز وتقريرٌ ممنوحٌ واحدٌ على الأقل
     const reps = !!(window.QmcReports && QmcReports.anyVisible());
     show('moreCircleReports', reps);
+    // 🏁 الاختبارات المنجزة (exams_done.js): معلّم حلقةٍ على الجهاز
+    show('moreExamsDone', circle && !!(window.QmcExamsDone && QmcExamsDone.anyVisible()));
     show('moreCircleGroup', circle || tabAllowed('requestsTab') || reps);
     // 🚌 مصروفاتي لمن يملك LEDGER_CLAIM — ومن له مطالباتٌ لم تُرسل يراها ولو سُحبت القدرة
     const pendClaims = window.QmcClaims ? QmcClaims.pendingCount() : 0;
@@ -638,6 +640,8 @@ function openCircleActions() {
         row('report', 'fa-chart-simple', 'تقرير الأنشطة', 'Excel · PDF · مشاركة') +
         (window.QmcReports && QmcReports.anyVisible()
             ? row('reports', 'fa-file-lines', 'تقارير الحلقة', 'كشف نشاط طالب · التسكين · الحضور والتسميع · الشهري') : '') +
+        (window.QmcExamsDone && QmcExamsDone.anyVisible()
+            ? row('done', 'fa-award', 'الاختبارات المنجزة', 'الأسبوع · الشهر · الفصل — الشهادات والتهنئة') : '') +
         row('add', 'fa-user-plus', 'طالب جديد', 'برقم الهوية ويُجلب الاسم') +
         '<div class="modal-actions"><button type="button" class="modal-btn modal-cancel" data-close>إغلاق</button></div></div>';
     o.addEventListener('click', ev => {
@@ -650,6 +654,7 @@ function openCircleActions() {
         else if (d === 'status' && typeof openCircleStatus === 'function') openCircleStatus();
         else if (d === 'report') openActivityReport();
         else if (d === 'reports' && typeof openCircleReports === 'function') openCircleReports();
+        else if (d === 'done' && typeof openExamsDone === 'function') openExamsDone();
         else if (d === 'add') toggleAddStudentForm();
     });
     document.body.appendChild(o);
