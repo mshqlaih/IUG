@@ -1442,6 +1442,9 @@
     });
   }
 
+  // 🏛 (12-03) مفتاح البطاقة: الرمز يتكرّر لكل مؤسسة (بطاقات الدورات · R_SETUP)
+  function cardKey(c) { return String(c.code) + (c.root_no != null ? ':' + c.root_no : ''); }
+
   function sortedCards(d) {
     function po(c) { var p = cardPhase(c); return p == null ? 3 : PHASES.indexOf(p); }
     return (Array.isArray(d.cards) ? d.cards : []).filter(function (c) {
@@ -1629,7 +1632,7 @@
       lastPh = cp;
       var sv = sevOf(c.sev);
       var items = Array.isArray(c.items) ? c.items : [];
-      var code = String(c.code || idx);
+      var code = c.code ? cardKey(c) : String(idx);
       var open = !!state.open[code];
       var count = parseInt(c.count, 10);
       if (isNaN(count)) count = items.length;
@@ -1701,7 +1704,7 @@
   async function shareCard(code, kind) {
     if (state.sharing || !window.QmcInsightShare) return;
     var d = state.insights && state.insights.data;
-    var card = d ? sortedCards(d).filter(function (x) { return String(x.code) === code; })[0] : null;
+    var card = d ? sortedCards(d).filter(function (x) { return cardKey(x) === code; })[0] : null;
     if (!card) return;
     var msg = card.inboxCode ? inboxMsgOf(card) : null;
     // تنبيهٌ بجدوله ⇒ ورقته؛ والمجمّع بلا جدول ⇒ بنوده كبطاقة اللوحة
@@ -1813,7 +1816,7 @@
       if (t === 'inbox') { if (typeof openInbox === 'function') openInbox(); }
       else if (t === 'inboxtgt') {
         var d0 = state.insights && state.insights.data;
-        var card = d0 ? sortedCards(d0).filter(function (x) { return String(x.code) === el.dataset.code; })[0] : null;
+        var card = d0 ? sortedCards(d0).filter(function (x) { return cardKey(x) === el.dataset.code; })[0] : null;
         var msg = card ? inboxMsgOf(card) : null;
         if (msg) QMC_INBOX.openTarget(msg); else if (typeof openInbox === 'function') openInbox();
       }
