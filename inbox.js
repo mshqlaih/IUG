@@ -844,8 +844,9 @@
   var pushState = { devices: undefined, url: null, code: null, until: 0, msg: '' };
 
   function browserName(b) {
+    // 'App' = تطبيق الصفوة على أندرويد (FCM — docs/push_fcm، 2026-12-03)
     return { Edge: 'متصفّح Edge', Chrome: 'متصفّح Chrome', Firefox: 'متصفّح Firefox',
-             Safari: 'آيفون (Safari)' }[b] || 'متصفّح آخر';
+             Safari: 'آيفون (Safari)', App: 'تطبيق الصفوة (أندرويد)' }[b] || 'متصفّح آخر';
   }
 
   function renderPush() {
@@ -863,7 +864,7 @@
     else if (d === null) h += '<span style="color:#5f6368">تعذّر جلب أجهزتك الآن — تحتاج اتصالًا.</span>';
     else if (!d.length) h += '<span style="color:#5f6368">لا يصلك إشعارٌ على أيّ جهازٍ بعد.</span>';
     else d.forEach(function (x) {
-      h += '<div class="is-dev"><i class="fas ' + (x.browser === 'Safari' ? 'fa-mobile-screen-button' : 'fa-display') + '"></i>' +
+      h += '<div class="is-dev"><i class="fas ' + (x.browser === 'Safari' || x.browser === 'App' ? 'fa-mobile-screen-button' : 'fa-display') + '"></i>' +
         '<span class="n">' + esc(browserName(x.browser)) +
         (x.created_on ? ' <small style="color:#80868b">منذ ' + esc(String(x.created_on).substring(0, 10)) + '</small>' : '') +
         '</span><button type="button" data-dev="' + esc(x.id) + '" title="إيقاف على هذا الجهاز"><i class="fas fa-bell-slash"></i></button></div>';
