@@ -210,20 +210,29 @@
                (hasPush() || needsHome());
     if (!show) { host.innerHTML = ''; return; }
     var home = needsHome();
+    // 🎨 (12-04) بارزة: كانت زرقاء باهتة فلم يلحظها المستخدم على الآيفون إلا بعد
+    //    عناء ⇒ تعبئة بلون الثيم + خيطٌ ذهبيّ (هويّة safwa.css) + جرسٌ يهتزّ مرّة
     host.innerHTML =
-      '<div style="margin:10px 0 4px;padding:12px 14px;border-radius:14px;background:var(--primary-wash,#e8f0fe);' +
-      'border:1px solid var(--primary-line,#c6dafc);display:flex;gap:10px;align-items:flex-start">' +
-        '<i class="fas fa-bell" style="color:var(--primary,#1a73e8);font-size:20px;margin-top:3px"></i>' +
+      '<style data-no-remap>@keyframes qpRing{0%,100%{transform:rotate(0)}15%{transform:rotate(16deg)}' +
+      '30%{transform:rotate(-14deg)}45%{transform:rotate(10deg)}60%{transform:rotate(-6deg)}75%{transform:rotate(3deg)}}' +
+      '#pushPromo .qp-bell{animation:qpRing 1.4s ease-in-out .6s 2}</style>' +
+      '<div style="margin:12px 0 8px;padding:14px 16px;border-radius:16px;color:#fff;' +
+      'background:linear-gradient(135deg,var(--primary-dark,#0d47a1),var(--primary,#1a73e8));' +
+      'border-inline-start:5px solid var(--gold,#b38b2c);box-shadow:0 6px 18px rgba(0,0,0,.18);' +
+      'display:flex;gap:12px;align-items:flex-start">' +
+        '<div class="qp-bell" style="flex:none;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.18);' +
+          'display:flex;align-items:center;justify-content:center"><i class="fas fa-bell" style="font-size:22px;color:#fff"></i></div>' +
         '<div style="flex:1;min-width:0">' +
-          '<div style="font-weight:700">' + (home ? 'لتصلك الإشعارات على الآيفون' : 'فعّل الإشعارات على هذا الجوال') + '</div>' +
-          '<div style="font-size:13px;color:#5f6368;margin-top:2px;line-height:1.6">' +
+          '<div style="font-weight:800;font-size:16px">' + (home ? 'لتصلك الإشعارات على الآيفون' : 'فعّل الإشعارات على هذا الجوال') + '</div>' +
+          '<div style="font-size:13px;opacity:.92;margin-top:3px;line-height:1.6">' +
             (home ? 'أضف التطبيق إلى الشاشة الرئيسية مرّةً واحدة، ثم فعّلها من أيقونته.'
                   : 'تصلك الرسائل والإعلانات ومواعيدك لحظتها، ولو كان التطبيق مغلقًا.') + '</div>' +
-          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">' +
-            '<button type="button" id="pushPromoGo" class="btn" style="padding:6px 16px;border-radius:999px;border:0;' +
-              'background:var(--primary,#1a73e8);color:#fff;font-weight:700">' + (home ? 'كيف؟' : 'فعّلها') + '</button>' +
-            '<button type="button" id="pushPromoLater" style="padding:6px 12px;border:0;background:none;color:var(--primary,#1a73e8)">لاحقًا</button>' +
-            '<button type="button" id="pushPromoNever" style="padding:6px 12px;border:0;background:none;color:#80868b">لا تذكّرني</button>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px">' +
+            '<button type="button" id="pushPromoGo" style="padding:8px 16px;border-radius:999px;border:0;' +
+              'background:#fff;color:var(--primary-dark,#0d47a1);font-weight:800;font-size:15px">' +
+              '<i class="fas fa-bell"></i> ' + (home ? 'كيف؟' : 'فعّلها الآن') + '</button>' +
+            '<button type="button" id="pushPromoLater" style="padding:8px 6px;font-size:13px;border:0;background:none;color:#fff;opacity:.9">لاحقًا</button>' +
+            '<button type="button" id="pushPromoNever" style="padding:8px 6px;font-size:13px;border:0;background:none;color:#fff;opacity:.7">لا تذكّرني</button>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -233,8 +242,9 @@
       // ثم تختفي الأزرار فورًا (طلب المستخدم 12-04): التسجيل يأخذ ثوانيَ بعد «سماح»
       // فكان يضغط «لاحقًا» أو «لا تذكّرني» والبطاقة ما زالت
       host.innerHTML =
-        '<div style="margin:10px 0 4px;padding:12px 14px;border-radius:14px;background:var(--primary-wash,#e8f0fe);' +
-        'color:#5f6368"><i class="fas fa-spinner fa-spin"></i> جارٍ تفعيل الإشعارات على هذا الجهاز…</div>';
+        '<div style="margin:12px 0 8px;padding:14px 16px;border-radius:16px;color:#fff;font-weight:700;' +
+        'background:linear-gradient(135deg,var(--primary-dark,#0d47a1),var(--primary,#1a73e8));' +
+        'border-inline-start:5px solid var(--gold,#b38b2c)"><i class="fas fa-spinner fa-spin"></i> جارٍ تفعيل الإشعارات على هذا الجهاز…</div>';
       p.then(function (r) {
         if (window.showToast) showToast(r.ok ? '✅ فُعّلت الإشعارات على هذا الجهاز' : ('❌ ' + r.msg));
         renderPromo();
@@ -294,11 +304,9 @@
     };
   }
 
-  function boot() {
-    renderPromo();
-    refresh();
-  }
-  window.addEventListener('load', function () { setTimeout(boot, 2500); });
+  // البطاقة فور رسم الصفحة (كانت بعد 2.5 ث فيبدأ المستخدم عمله قبلها)، والتسجيل بعدها
+  document.addEventListener('DOMContentLoaded', function () { try { renderPromo(); } catch (_) {} });
+  window.addEventListener('load', function () { setTimeout(refresh, 2500); });
   window.addEventListener('online', function () { refresh(); });
 
   window.QmcPush = {
