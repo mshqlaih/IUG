@@ -229,9 +229,12 @@
       '</div>';
     document.getElementById('pushPromoGo').onclick = function () {
       if (home) { if (window.openPushSettings) openPushSettings(); return; }
-      var b = this;
-      var p = enable();            // نافذة الإذن من هذه اللمسة نفسها
-      b.disabled = true;
+      var p = enable();            // نافذة الإذن من هذه اللمسة نفسها — أوّلًا
+      // ثم تختفي الأزرار فورًا (طلب المستخدم 12-04): التسجيل يأخذ ثوانيَ بعد «سماح»
+      // فكان يضغط «لاحقًا» أو «لا تذكّرني» والبطاقة ما زالت
+      host.innerHTML =
+        '<div style="margin:10px 0 4px;padding:12px 14px;border-radius:14px;background:var(--primary-wash,#e8f0fe);' +
+        'color:#5f6368"><i class="fas fa-spinner fa-spin"></i> جارٍ تفعيل الإشعارات على هذا الجهاز…</div>';
       p.then(function (r) {
         if (window.showToast) showToast(r.ok ? '✅ فُعّلت الإشعارات على هذا الجهاز' : ('❌ ' + r.msg));
         renderPromo();
