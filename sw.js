@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quran-app-v2.76';
+const CACHE_NAME = 'quran-app-v2.77';
 
 // كود التطبيق: يتغيّر مع كل تحديث ⇒ الشبكة أولاً حتى يصل الجديد فوراً
 // ✅ exam.html (الاختبار الإلكتروني): مخزَّنةٌ مع الصفحات كي تفتح بلا شبكة بعد
@@ -33,12 +33,12 @@ const CACHE_NAME = 'quran-app-v2.76';
 // ✅ exams_done.js (2026-12-02): الاختبارات المنجزة لمعلّم الحلقة (sv/exams/done ·
 //    sv/certificate/view · sv/exams/done/photo) + بطاقة التهنئة ولوحة الناجحين
 const SHELL_FILES = ['index.html', 'login.html', 'exam.html', 'exam_cq.js', 'app.js', 'api.js', 'courses.js',
-                     'course_roles.js', 'course_extras.js', 'mushaf.js', 'inbox.js', 'appearance.js', 'help.js',
+                     'course_roles.js', 'course_extras.js', 'mushaf.js', 'inbox.js', 'push_fcm.js', 'appearance.js', 'help.js',
                      'account.js', 'claims.js', 'schedule.js', 'harvest.js', 'ontime.js', 'adm_record.js', 'welcome.js',
                      'teacher_day.js', 'status_req.js', 'share_card.js', 'partial_days.js', 'row_entry.js',
                      'reports.js', 'exams_done.js', 'adhkar.js', 'insight_share.js', 'app.css', 'safwa.css', 'shell.css', 'dark.css'];
 const SHELL = ['./', './index.html', './login.html', './exam.html', './exam_cq.js', './app.css', './safwa.css', './shell.css', './dark.css', './app.js', './api.js',
-               './courses.js', './course_roles.js', './course_extras.js', './mushaf.js', './inbox.js',
+               './courses.js', './course_roles.js', './course_extras.js', './mushaf.js', './inbox.js', './push_fcm.js',
                './appearance.js', './help.js', './account.js', './claims.js', './schedule.js', './harvest.js', './ontime.js', './adm_record.js', './welcome.js',
                './teacher_day.js', './status_req.js', './share_card.js', './partial_days.js', './row_entry.js',
                './reports.js', './exams_done.js', './adhkar.js', './insight_share.js'];
@@ -124,6 +124,47 @@ self.addEventListener('activate', (e) => {
         date: new Date().toLocaleString("ar-EG")
       });
     });
+  })());
+});
+
+// 🔔 (2026-12-04) إشعارات FCM — push_fcm.js يشترك بهذا العامل نفسه. العرض هنا
+//    دائمًا، لكلّ إشعار (لا مكتبة Firebase: تلك لا تعرض والصفحة ظاهرة، والآيفون
+//    يُوقف الإشعارات عن تطبيقٍ يصله إشعارٌ لا يُعرض — درس صفحة الأولياء).
+//    الشكل من QMC_FCM_PKG: { notification:{title,body}, data:{url}, fcmMessageId }
+//    والضغط يفتح التطبيق نفسه (نطاق هذا العامل — يعمل على الأصلين).
+self.addEventListener('push', (event) => {
+  let p = {};
+  try {
+    p = event.data ? event.data.json() : {};
+  } catch (_) {
+    p = { notification: { body: event.data ? event.data.text() : '' } };
+  }
+  const n = p.notification || {};
+  const icon = new URL('./app-icon-192.png', self.registration.scope).href;
+  event.waitUntil(self.registration.showNotification(n.title || 'الصفوة', {
+    body: n.body || '',
+    icon: icon,
+    badge: icon,
+    dir: 'rtl',
+    lang: 'ar',
+    tag: p.fcmMessageId || undefined,
+    data: { url: (p.data && p.data.url) || '' },
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const home = self.registration.scope;   // …/web/ أو …/IUG/
+  event.waitUntil((async () => {
+    const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of all) {
+      if (c.url.indexOf(home) === 0 && 'focus' in c) {
+        await c.focus();
+        // الرسائل تُحدَّث عند العودة (visibilitychange في inbox.js)
+        return;
+      }
+    }
+    await self.clients.openWindow(home);
   })());
 });
 

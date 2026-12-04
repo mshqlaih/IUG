@@ -251,6 +251,8 @@
     <div class="container">
         <!-- 🏠 الرئيسية: الهوية والتحية ومواعيدي والاختصارات و«يحتاج تدخّلك» (welcome.js) -->
         <div id="homeTab" class="tab-content active">
+            <!-- 🔔 (2026-12-04) «فعّل الإشعارات على هذا الجوال» — push_fcm.js -->
+            <div id="pushPromo"></div>
             <div id="homeRoot"></div>
         </div>
         <!-- شاشة النشاط -->
@@ -1487,6 +1489,7 @@
     <script src="mushaf.js"></script>
     <!-- 🔔 صندوق الرسائل + إشعارات الجوال (بعد app.js: showConfirm و showToast) -->
     <script src="inbox.js"></script>
+    <script src="push_fcm.js"></script>
     <!-- ❔ شرح الشاشة (يعتمد على أنماط modal-overlay وحدها) -->
     <script src="help.js"></script>
     <!-- ✉️ البريد الإلكتروني: تأكيده وتغييره (بعد app.js وinbox.js: showToast وQMC_INBOX) -->

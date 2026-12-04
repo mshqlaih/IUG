@@ -6514,6 +6514,9 @@ async function handleLogout() {
     });
 
     if (ok) {
+        // 🔔 (12-04) رمز الإشعارات يُحذف من السيرفر والتوكن ما زال — لا يصل الخارجَ
+        //    إشعارُ غيره (push_fcm.js؛ مهلة 4 ث ولا يمنع الخروج)
+        if (window.QmcPush) { try { await QmcPush.unregister(); } catch (_) {} }
         localStorage.removeItem("user_name");
         localStorage.removeItem("device_id");
         // ⚠️ وعلامةُ مزامنة الحلقات: الجلسة الجديدة تبدأ من «غير معروف»، فلا

@@ -864,12 +864,18 @@
     else if (d === null) h += '<span style="color:#5f6368">تعذّر جلب أجهزتك الآن — تحتاج اتصالًا.</span>';
     else if (!d.length) h += '<span style="color:#5f6368">لا يصلك إشعارٌ على أيّ جهازٍ بعد.</span>';
     else d.forEach(function (x) {
-      h += '<div class="is-dev"><i class="fas ' + (x.browser === 'Safari' || x.browser === 'App' ? 'fa-mobile-screen-button' : 'fa-display') + '"></i>' +
-        '<span class="n">' + esc(browserName(x.browser)) +
+      // الاسم الذي سمّاه الجهاز نفسه («صفحة الصفوة · آيفون») أوضح من نوع المتصفّح
+      var mob = x.browser === 'Safari' || x.browser === 'App' || /آيفون|أندرويد/.test(x.name || '');
+      h += '<div class="is-dev"><i class="fas ' + (mob ? 'fa-mobile-screen-button' : 'fa-display') + '"></i>' +
+        '<span class="n">' + esc(x.name || browserName(x.browser)) +
         (x.created_on ? ' <small style="color:#80868b">منذ ' + esc(String(x.created_on).substring(0, 10)) + '</small>' : '') +
         '</span><button type="button" data-dev="' + esc(x.id) + '" title="إيقاف على هذا الجهاز"><i class="fas fa-bell-slash"></i></button></div>';
     });
     h += '</div>';
+
+    // 🔔 (12-04) التفعيل من التطبيق نفسه (push_fcm.js) — والرابط ورمز 102 للأجهزة الأخرى
+    var direct = !!(window.QmcPush && QmcPush.direct());
+    if (direct) h += QmcPush.sectionHtml();
 
     if (codeValid) {
       h += '<div style="margin-top:12px;padding-top:10px;border-top:1px solid #f1f3f4">' +
@@ -891,16 +897,18 @@
     }
 
     h += '<div class="btnrow">' +
-      '<button type="button" id="pushEnableBtn"><i class="fas fa-bell"></i> ' +
-      (codeValid ? 'رابط ورمز جديدان' : 'تفعيل الإشعارات على جهاز') + '</button>' +
+      '<button type="button" id="pushEnableBtn"' + (direct ? ' class="sec"' : '') + '><i class="fas ' +
+      (direct ? 'fa-link' : 'fa-bell') + '"></i> ' +
+      (codeValid ? 'رابط ورمز جديدان' : (direct ? 'تفعيلها على حاسوبٍ أو جهازٍ آخر (رابط)' : 'تفعيل الإشعارات على جهاز')) + '</button>' +
       (d && d.length ? '<button type="button" class="sec" id="pushTestBtn"><i class="fas fa-paper-plane"></i> إشعارٌ تجريبيّ</button>' : '') +
       '</div>' +
       (pushState.msg ? '<div style="margin-top:8px;color:#5f6368">' + esc(pushState.msg) + '</div>' : '') +
       '<div style="margin-top:10px;color:#5f6368;font-size:13px">لم يصلك الإشعار؟ تأكّد أنّ الإشعارات مسموحةٌ في إعدادات الجهاز ' +
-      (ios ? '(الإعدادات ⇐ الإشعارات ⇐ إشعارات الصفوة).' : 'للمتصفّح وللموقع.') + '</div>' +
+      (ios ? '(الإعدادات ⇐ الإشعارات ⇐ ' + (direct ? 'الصفوة' : 'إشعارات الصفوة') + ').' : 'للمتصفّح وللموقع.') + '</div>' +
       '</div>';
     host.innerHTML = h;
 
+    if (direct) QmcPush.wire(function () { loadDevices(); });
     var en = document.getElementById('pushEnableBtn');
     if (en) en.onclick = enablePush;
     var tb = document.getElementById('pushTestBtn');
@@ -946,7 +954,8 @@
     loadingDevices = false;
     pushState.devices = r.ok
       ? ((r.data.items || []).map(function (m) {
-          return { id: String(m.id == null ? '' : m.id), browser: String(m.browser || 'other'), created_on: m.created_on };
+          return { id: String(m.id == null ? '' : m.id), browser: String(m.browser || 'other'), created_on: m.created_on,
+                   name: m.name ? String(m.name) : '' };
         }))
       : null;
     renderPush();
