@@ -217,10 +217,13 @@ window.CQ = (function () {
     var k = K();
     var ws = k.parseIso(x.window_start), we = k.parseIso(x.window_end), t = now();
     var tag, action;
+    // 🧪 (2026-12-07) الموعد التجريبيّ: لا يُحسب، والنتيجة فور التسليم
+    var trial = x.is_trial === "Y";
     if (x.state === "CLOSED" || x.state === "LATE") {
       tag = '<span class="tag ok">سُلّم</span>';
       action = (x.score_pct !== null && x.score_pct !== undefined)
-        ? '<span class="slot-note good">نتيجتك <b>' + pct(x.score_pct) + "</b> — تعتمدها اللجنة</span>"
+        ? '<span class="slot-note good">نتيجتك <b>' + pct(x.score_pct) + "</b>" +
+          (trial ? " — تجربةٌ لا تُحسب" : " — تعتمدها اللجنة") + "</span>"
         : '<span class="slot-note good">تظهر نتيجتك بعد انتهاء الموعد</span>';
     } else if (x.done_other === "Y") {
       tag = '<span class="tag gone">اختُبر</span>';
@@ -228,7 +231,9 @@ window.CQ = (function () {
     } else if (t >= ws && t < we) {
       tag = '<span class="tag live">مفتوح الآن</span>';
       action = '<button class="btn" data-cq-x="' + ci + ":" + xi + '">' +
-               (x.state === "STARTED" ? "إكمال الاختبار" : "دخول الاختبار") + "</button>";
+               (x.state === "STARTED" ? "إكمال الاختبار" : (trial ? "دخول التجربة" : "دخول الاختبار")) +
+               "</button>" +
+               (trial ? '<span class="slot-note">تجربةٌ للتعرّف على الاختبار — لا تُحسب، ويبقى لك الاختبار الفعليّ</span>' : "");
     } else if (t < ws) {
       tag = '<span class="tag wait">لم يبدأ</span>';
       action = '<span class="slot-note">يفتح ' + k.dayLabel(ws) +
@@ -240,7 +245,8 @@ window.CQ = (function () {
                "</span>";
     }
     return '<div class="cq-exam"><div class="slot-head" style="margin-bottom:6px">' +
-           '<b class="slot-title">' + esc(stageName(x)) + "</b>" + tag + "</div>" +
+           '<b class="slot-title">' + esc(stageName(x)) + (trial ? " — تجريبي" : "") + "</b>" +
+           tag + "</div>" +
            '<div class="meta"><div><span class="k">اليوم</span><span class="v">' + k.dayLabel(ws) +
            '</span></div><div><span class="k">الوقت</span><span class="v num">' + k.hm(ws) + " ← " +
            k.hm(we) + "</span></div>" +
@@ -629,8 +635,11 @@ window.CQ = (function () {
     var old = exLoad(x.slot_id) || {};
     ex = {
       slot: x.slot_id,
-      title: (d.stage ? stageName(d) : (x.stage_label || "الاختبار")) + " — " + (c.class_name || c.course_name),
+      title: (d.stage ? stageName(d) : (x.stage_label || "الاختبار")) +
+             (d.is_trial === "Y" || x.is_trial === "Y" ? " (تجريبي)" : "") +
+             " — " + (c.class_name || c.course_name),
       key: d.attempt_key,
+      trial: d.is_trial === "Y" || x.is_trial === "Y",
       deadline: k.parseIso(d.deadline_at),
       items: d.items || [],
       answers: old.key === d.attempt_key ? (old.answers || {}) : {},
@@ -874,7 +883,9 @@ window.CQ = (function () {
     k.app.innerHTML =
       '<div class="card" style="text-align:center"><div class="big">✅</div>' +
       "<h3>" + (auto ? "انتهى الوقت وسُلّم اختبارك" : "تمّ تسليم اختبارك") + "</h3>" +
-      '<p class="mute">تظهر نسبتك بعد انتهاء الموعد، وتعتمد اللجنة الدرجة.</p></div>' +
+      (ex && ex.trial
+        ? '<p class="mute">هذه تجربةٌ لا تُحسب — نسبتك في «دوراتي واختباراتي» الآن، ويبقى لك الاختبار الفعليّ.</p></div>'
+        : '<p class="mute">تظهر نسبتك بعد انتهاء الموعد، وتعتمد اللجنة الدرجة.</p></div>') +
       '<div class="row" style="justify-content:center"><button class="link" id="cqbk">دوراتي واختباراتي</button></div>';
     el("cqbk").onclick = function () { ex = null; k.viewList(); };
   }
