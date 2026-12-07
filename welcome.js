@@ -824,21 +824,7 @@
       setTimeout(function () { openAddStudentForm(circleNo); }, 60);
     }
   }
-  var _autoOpened = false;
-  function maybeAutoOpenEmpty() {
-    if (_autoOpened || !isActive()) return;
-    var list = emptyCircles();
-    for (var i = 0; i < list.length; i++) {
-      var k = 'empty_circle_opened:' + list[i].circle_no + ':' + state.user;
-      var seen = false;
-      try { seen = localStorage.getItem(k) === 'true'; } catch (_) {}
-      if (seen) continue;
-      try { localStorage.setItem(k, 'true'); } catch (_) {}
-      _autoOpened = true;
-      openAdd(list[i].circle_no);
-      return;
-    }
-  }
+  /* 🚫 (12-07) لا فتح تلقائيّ لشاشة الإضافة: أزرار الدعوة في الرئيسية تكفي */
   /* أُضيف طالب (app.js: «انتهيت») ⇒ البطاقات من جديد فتزول الدعوة */
   function studentsAdded() {
     var d = state.insights && state.insights.data;
@@ -866,8 +852,8 @@
     if (window.QmcHarvest && due('harvest', 30 * 60000)) { f.harvest = now; QmcHarvest.refresh(); }
     if (due('insights', 2 * 60000)) {
       f.insights = now;
-      // الدعوة والتحية خارج لوحة البطاقات ⇒ رسمٌ كامل، ثم الفتح التلقائيّ مرّة
-      fetchInsights().then(function () { if (isActive()) { paint(); maybeAutoOpenEmpty(); } });
+      // الدعوة والتحية خارج لوحة البطاقات ⇒ رسمٌ كامل
+      fetchInsights().then(function () { if (isActive()) paint(); });
     }
   }
 

@@ -14,6 +14,9 @@
    · ثلاثة أنواع: اختيار من متعدّد (MCQ) · صح وخطأ (TF) · توصيل (MATCH).
      جواب التوصيل «عنصر:موضع» — القرائن تُعرَّف بموضعها في ترتيبٍ مخلوط
      لا برقم صفّها (رقمُ صفّها رقمُ عنصرها، فكان يكشف الجواب).
+   · 🧩 (2026-12-07) ونوعان: اختيارٌ متعدّد (MSEL) جوابه «خيار,خيار» ·
+     وشبكة (GRID) صفوفٌ × أعمدة جوابها «صفّ:عمود+عمود,…» (الأعمدة من 1).
+     🖼 وصورةٌ اختيارية فوق الخيارات (it.image = data:image/…).
 
    ⚠️ بلا ?? ولا ?. — متصفّحات أندرويد القديمة ترفض الملف كلّه (كما في api.js).
    ⚠️ لا يمسّ اختبار المفردات: أدواتُه المشتركة من window.OXK وحدها.
@@ -97,6 +100,27 @@ window.CQ = (function () {
       ".cq-explain{background:#fbf8ef;border:1px solid #ece2c8;border-radius:10px;padding:10px 12px;" +
       "margin-top:8px;font-size:15px;line-height:1.8;color:#4a3f26}" +
       ".cq-pts{font-size:12px;color:#8a8a8a}" +
+      // 🖼 صورة السؤال — كلمةٌ بالرسم العثمانيّ: وسطًا، لا تتجاوز العرض
+      ".cq-img{display:block;max-width:100%;max-height:200px;margin:4px auto 12px;border-radius:8px}" +
+      // ☑ مربّع الاختيار المتعدّد (بدل حرف الخيار)
+      ".opt .ltr.box{border-radius:6px}" +
+      // 🧩 الشبكة: جدولٌ بعرض البطاقة — عمود الصفوف أعرض، والخانات متساوية
+      ".cq-gw{overflow-x:auto;margin:0 -4px}" +
+      ".cq-grid{width:100%;border-collapse:separate;border-spacing:0 6px;table-layout:fixed}" +
+      ".cq-grid th{font-weight:normal;font-size:13px;color:#555;padding:2px 1px;text-align:center;" +
+      "line-height:1.3;word-break:break-word}" +
+      ".cq-grid th.rl{width:28%;text-align:right;font-size:15px;color:#1b1b1b;background:#f6f7f5;" +
+      "border-radius:0 10px 10px 0;padding:10px 8px}" +
+      ".cq-grid td{background:#f6f7f5;text-align:center;padding:6px 0}" +
+      ".cq-grid tr td:last-child{border-radius:10px 0 0 10px}" +
+      ".cq-cell{width:32px;height:32px;border:2px solid #8a8a8a;border-radius:7px;background:#fff;" +
+      "font-size:18px;line-height:1;color:#fff;padding:0;cursor:pointer}" +
+      ".cq-cell.on{background:#2e7d32;border-color:#2e7d32}" +
+      ".cq-cell[disabled]{cursor:default}" +
+      ".cq-cell.ok{background:#2e7d32;border-color:#2e7d32}" +
+      ".cq-cell.no{background:#c62828;border-color:#c62828}" +
+      ".cq-cell.miss{background:#fff;border-color:#2e7d32;border-style:dashed;color:#2e7d32}" +
+      ".cq-legend{font-size:12.5px;color:#666;margin-top:4px;line-height:1.8}" +
       ".cq-soon{display:block;color:#8a6d1f;font-size:12.5px;margin-top:2px}";
     document.head.appendChild(s);
   }
@@ -228,27 +252,71 @@ window.CQ = (function () {
   // ═══════════════════════════════════════════════ بناء السؤال
   //
   // الجواب في الذاكرة: MCQ/TF رقم الخيار · MATCH كائنٌ {رقم العنصر: موضع القرين}
+  // · MSEL كائنٌ {رقم الخيار: true} · GRID كائنٌ {رقم الصفّ: [أعمدة من 1]}
+  function num(a, b) { return a - b; }
   function encode(it, a) {
     if (a === undefined || a === null) return "";
+    if (it.kind === "MSEL") {
+      return Object.keys(a).filter(function (c) { return a[c]; })
+        .map(Number).sort(num).join(",");
+    }
+    if (it.kind === "GRID") {
+      return Object.keys(a).filter(function (r) { return a[r] && a[r].length; })
+        .map(function (r) { return r + ":" + a[r].slice().sort(num).join("+"); }).join(",");
+    }
     if (it.kind !== "MATCH") return String(a);
     return Object.keys(a).filter(function (l) { return a[l] > 0; })
       .map(function (l) { return l + ":" + a[l]; }).join(",");
   }
   function decode(it, s) {
     if (!s) return undefined;
-    if (it.kind !== "MATCH") return Number(s);
     var o = {};
+    if (it.kind === "MSEL") {
+      String(s).split(",").forEach(function (c) { if (c) o[c] = true; });
+      return o;
+    }
+    if (it.kind === "GRID") {
+      String(s).split(",").forEach(function (p) {
+        var q = p.split(":");
+        if (q.length === 2) o[q[0]] = q[1].split("+").map(Number);
+      });
+      return o;
+    }
+    if (it.kind !== "MATCH") return Number(s);
     String(s).split(",").forEach(function (p) {
       var q = p.split(":");
       if (q.length === 2) o[q[0]] = Number(q[1]);
     });
     return o;
   }
-  // مكتملٌ: اختيارٌ في MCQ/TF، وكل العناصر في التوصيل
+  // مكتملٌ: اختيارٌ في MCQ/TF، وكل العناصر في التوصيل، وعلامةٌ واحدة على
+  // الأقلّ في المتعدّد والشبكة (في الشبكة صفوفٌ لا جواب لها تُترك فارغة)
   function complete(it, a) {
     if (a === undefined || a === null) return false;
+    if (it.kind === "MSEL" || it.kind === "GRID") return encode(it, a) !== "";
     if (it.kind !== "MATCH") return true;
     return (it.choices || []).every(function (c) { return a[c.choice_id] > 0; });
+  }
+
+  // 🖼 الصورة من السيرفر data:image/… وحده — لا رابطٌ خارجيّ
+  function imgHtml(it) {
+    var s = it.image ? String(it.image) : "";
+    return s.indexOf("data:image/") === 0
+      ? '<img class="cq-img" alt="" src="' + s.replace(/"/g, "") + '">' : "";
+  }
+
+  // 🧩 الشبكة: رأسٌ بالأعمدة ثم صفٌّ لكل خيار. cell(c, k) يُرجع الخانة.
+  function gridHtml(it, cell) {
+    var cols = it.cols || [];
+    var h = '<div class="cq-gw"><table class="cq-grid"><thead><tr><th class="rl" style="background:none"></th>';
+    cols.forEach(function (t) { h += "<th>" + esc(t) + "</th>"; });
+    h += "</tr></thead><tbody>";
+    (it.choices || []).forEach(function (c) {
+      h += '<tr><th class="rl">' + esc(c.text_ar) + "</th>";
+      cols.forEach(function (t, k) { h += "<td>" + cell(c, k + 1) + "</td>"; });
+      h += "</tr>";
+    });
+    return h + "</tbody></table></div>";
   }
 
   function itemHtml(it, n, total, a, locked) {
@@ -256,8 +324,26 @@ window.CQ = (function () {
             '<span class="qnum">السؤال ' + n + " من " + total + "</span>" +
             (Number(it.points) !== 1 ? '<span class="cq-pts">' + it.points + " درجات</span>" : "") +
             "</div>" +
-            '<div class="q">' + esc(it.prompt_ar) + "</div>";
-    if (it.kind === "MATCH") {
+            '<div class="q">' + esc(it.prompt_ar) + "</div>" + imgHtml(it);
+    if (it.kind === "GRID") {
+      h += '<p class="mute" style="margin-top:-6px">علِّم في كل صفٍّ ما ينطبق — يمكن أكثر من مربّع، ويُترك الصفّ الذي لا جواب له.</p>';
+      h += gridHtml(it, function (c, col) {
+        var on = !!(a && a[c.choice_id] && a[c.choice_id].indexOf(col) >= 0);
+        return '<button class="cq-cell' + (on ? " on" : "") + '" data-i="' + it.item_no +
+               '" data-l="' + c.choice_id + '" data-col="' + col + '"' +
+               ' aria-label="' + esc(c.text_ar) + " — " + esc((it.cols || [])[col - 1]) + '"' +
+               (locked ? " disabled" : "") + ">" + (on ? "✓" : "") + "</button>";
+      });
+    } else if (it.kind === "MSEL") {
+      h += '<p class="mute" style="margin-top:-6px">اختر كلَّ ما ينطبق — قد يكون الصحيح أكثر من خيار.</p>';
+      (it.choices || []).forEach(function (c) {
+        var on = !!(a && a[c.choice_id]);
+        h += '<button class="opt' + (on ? " on" : "") + '" data-i="' + it.item_no +
+             '" data-c="' + c.choice_id + '"' + (locked ? " disabled" : "") + ">" +
+             '<span class="ltr box">' + (on ? "✓" : "") + "</span>" +
+             '<span class="txt">' + esc(c.text_ar) + "</span></button>";
+      });
+    } else if (it.kind === "MATCH") {
       h += '<p class="mute" style="margin-top:-6px">لكلّ عنصرٍ ما يناسبه من القائمة.</p>';
       (it.choices || []).forEach(function (c) {
         var v = a ? (a[c.choice_id] || 0) : 0;
@@ -296,6 +382,13 @@ window.CQ = (function () {
                Number(s.getAttribute("data-l")), Number(s.value));
       };
     });
+    // 🧩 خانة الشبكة: (البند، -، الصفّ، العمود) — كالتوصيل شكلًا
+    Array.prototype.forEach.call(root.querySelectorAll("button.cq-cell[data-i]"), function (b) {
+      b.onclick = function () {
+        onPick(Number(b.getAttribute("data-i")), null,
+               Number(b.getAttribute("data-l")), Number(b.getAttribute("data-col")));
+      };
+    });
   }
 
   function itemOf(items, no) {
@@ -311,6 +404,18 @@ window.CQ = (function () {
       var o = answers[no] || {};
       o[left] = pos;
       answers[no] = o;
+    } else if (it.kind === "MSEL") {
+      // ضغطةٌ تُعلِّم وأخرى تُلغي
+      var m = answers[no] || {};
+      if (m[choiceId]) delete m[choiceId]; else m[choiceId] = true;
+      answers[no] = m;
+    } else if (it.kind === "GRID") {
+      var g = answers[no] || {};
+      var row = (g[left] || []).slice();
+      var at = row.indexOf(pos);
+      if (at >= 0) row.splice(at, 1); else row.push(pos);
+      if (row.length) g[left] = row; else delete g[left];
+      answers[no] = g;
     } else {
       answers[no] = choiceId;
     }
@@ -439,8 +544,19 @@ window.CQ = (function () {
       html += '<div class="card"><div class="qhead"><span class="qnum">السؤال ' + (i + 1) + "</span>" +
               '<span class="tag ' + (full ? "ok" : "no") + '">' +
               (full ? "✓ صحيحة" : (part ? "جزئيًّا " + it.earned + " من " + it.points : "✗ خاطئة")) +
-              "</span></div>" + '<div class="q">' + esc(it.prompt_ar) + "</div>";
-      if (it.kind === "MATCH") {
+              "</span></div>" + '<div class="q">' + esc(it.prompt_ar) + "</div>" + imgHtml(it);
+      if (it.kind === "GRID") {
+        // ✓ أصبتِ · ✗ علّمتِ ما ليس منه · ○ فاتكِ — والصواب من cells («1,3» أو «-»)
+        html += gridHtml(it, function (c, col) {
+          var right = String(c.cells || "-").split(",").map(Number).indexOf(col) >= 0;
+          var mine = !!(a && a[c.choice_id] && a[c.choice_id].indexOf(col) >= 0);
+          var cls = right ? (mine ? "ok" : "miss") : (mine ? "no" : "");
+          return '<button class="cq-cell ' + cls + '" disabled>' +
+                 (right ? (mine ? "✓" : "○") : (mine ? "✗" : "")) + "</button>";
+        });
+        html += '<div class="cq-legend">✓ إجابةٌ صحيحة · ✗ علامةٌ في غير موضعها · ○ صوابٌ لم يُعلَّم</div>';
+        if (a === undefined) html += '<p class="mute">لا إجابة عن هذا السؤال.</p>';
+      } else if (it.kind === "MATCH") {
         var rights = {};
         (it.rights || []).forEach(function (r) { rights[r.pos] = r.text_ar; });
         (it.choices || []).forEach(function (c) {
@@ -455,7 +571,8 @@ window.CQ = (function () {
         });
       } else {
         (it.choices || []).forEach(function (c) {
-          var right = c.is_correct === "Y", mine = a === c.choice_id;
+          var right = c.is_correct === "Y";
+          var mine = it.kind === "MSEL" ? !!(a && a[c.choice_id]) : a === c.choice_id;
           var cls = right ? "opt rev right" : (mine ? "opt rev wrong" : "opt rev");
           var note = right ? (mine ? "إجابتك — صحيحة" : "الإجابة الصحيحة") : (mine ? "إجابتك" : "");
           html += '<div class="' + cls + '"><span class="ltr">' + (right ? "✓" : (mine ? "✗" : "•")) +
