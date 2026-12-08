@@ -172,6 +172,22 @@
   "use strict";
 
   var LS = window.localStorage;
+
+  // 🔑 (2026-12-08) الدخول من تطبيق الصفوة للطالب («دخول الاختبار»): الرابط
+  //    يحمل جلسة التطبيق بعد # (#sso=<توكن>&u=<الهويّة>) — ما بعد # لا يصل
+  //    الخادم، ويُمحى من العنوان فورًا فلا يبقى في السجلّ ولا يُشارَك.
+  (function () {
+    var h = location.hash || "";
+    var t = /[#&]sso=([^&]+)/.exec(h), u = /[#&]u=(\d{1,12})(?=&|$)/.exec(h);
+    if (!t || !u) return;
+    try { LS.setItem("device_id", decodeURIComponent(t[1])); } catch (e) { return; }
+    LS.setItem("user_name", u[1]);
+    var rest = h.replace(/[#&](sso|u)=[^&]*/g, "").replace(/^&/, "");
+    try {
+      history.replaceState(null, "", location.pathname + location.search + (rest ? "#" + rest : ""));
+    } catch (e) {}
+  })();
+
   var app = document.getElementById("app");
   var bar = document.getElementById("bar");
   var clockEl = document.getElementById("clock");
