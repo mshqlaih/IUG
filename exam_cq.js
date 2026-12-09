@@ -211,6 +211,30 @@ window.CQ = (function () {
         startExam(c, x);
       };
     });
+    Array.prototype.forEach.call(box.querySelectorAll("[data-cq-r]"), function (b) {
+      b.onclick = function () {
+        var p = b.getAttribute("data-cq-r").split(":");
+        var c = courses[Number(p[0])], x = c.exams[Number(p[1])];
+        reviewTrial(c, x);
+      };
+    });
+  }
+
+  // 🧪 مراجعة محاولةٍ تجريبيّة — صفحة تصحيح التدريب نفسها
+  async function reviewTrial(c, x) {
+    var k = K();
+    k.stopList();
+    exitExam();
+    pr = null;
+    k.app.innerHTML = '<div class="card mute">جارٍ جلب إجاباتك…</div>';
+    var r;
+    try {
+      r = await post("exam_review", { slot_id: x.slot_id });
+    } catch (e) {
+      return back("تعذّر الاتصال — حاولي بعد قليل.");
+    }
+    if (!r.data || r.data.status !== "success") return back(k.msgOf(r));
+    viewReview(r.data, { title: stageName(x) + " — تجريبي", course: c });
   }
 
   function examRow(x, ci, xi) {
@@ -225,6 +249,12 @@ window.CQ = (function () {
         ? '<span class="slot-note good">نتيجتك <b>' + pct(x.score_pct) + "</b>" +
           (trial ? " — تجربةٌ لا تُحسب" : " — تعتمدها اللجنة") + "</span>"
         : '<span class="slot-note good">تظهر نتيجتك بعد انتهاء الموعد</span>';
+      // 🧪 (2026-12-09) التجريبيّ يُراجَع بالصواب بعد انتهاء موعده
+      if (trial) {
+        action += t >= we
+          ? '<button class="btn2" data-cq-r="' + ci + ":" + xi + '">مراجعة إجاباتي</button>'
+          : '<span class="slot-note">مراجعة الإجابات الصحيحة بعد انتهاء الموعد</span>';
+      }
     } else if (x.done_other === "Y") {
       tag = '<span class="tag gone">اختُبر</span>';
       action = '<span class="slot-note">اختُبرت هذه المرحلة في موعدٍ سابق</span>';
@@ -536,13 +566,15 @@ window.CQ = (function () {
   }
 
   // التصحيح: صفحةٌ واحدة تُمرّر — الصواب والخطأ والشرح
-  function viewReview(d) {
+  // opt (🧪 مراجعة التجريبيّ): {title} — بلا «تدريبٌ آخر»
+  function viewReview(d, opt) {
     var k = K();
     var p = Number(d.score_pct || 0);
+    var title = opt ? opt.title : pr.title;
     var html = '<div class="card res ' + (p >= 70 ? "pass" : "fail") + '">' +
                '<div class="big">' + (p >= 90 ? "🌟" : (p >= 70 ? "👍" : "📘")) + "</div>" +
                '<p style="font-size:22px;margin:0"><b>' + pct(d.score_pct) + "</b></p>" +
-               '<p class="mute">' + d.score_raw + " من " + d.score_max + " · " + esc(pr.title) + "</p></div>";
+               '<p class="mute">' + d.score_raw + " من " + d.score_max + " · " + esc(title) + "</p></div>";
     (d.items || []).forEach(function (it, i) {
       var full = Number(it.earned || 0) >= Number(it.points || 0) - 0.001;
       var part = !full && Number(it.earned || 0) > 0;
@@ -593,6 +625,12 @@ window.CQ = (function () {
     k.app.innerHTML = html;
     window.scrollTo(0, 0);
     k.bar.style.display = "flex";
+    if (opt) {
+      k.titleEl.textContent = title;
+      k.bar.innerHTML = '<button class="btn" id="cqx">دوراتي واختباراتي</button>';
+      el("cqx").onclick = function () { k.viewList(); };
+      return;
+    }
     k.bar.innerHTML = '<button class="btn2" id="cqx">دوراتي</button>' +
                       '<button class="btn" id="cqagain">تدريبٌ آخر</button>';
     var c = pr.course, l = pr.lesson;
